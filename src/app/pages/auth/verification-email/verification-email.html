@@ -1,0 +1,23 @@
+<main class="verification-page">
+  <section class="verification-card">
+    <span class="verification-icon">✉</span>
+
+    <p class="eyebrow">Dernière étape</p>
+    <h1>Vérifiez vos emails</h1>
+
+    <p>
+      Nous avons envoyé un lien de confirmation
+      @if (email) {
+        à <strong>{{ email }}</strong>
+      }.
+    </p>
+
+    <p>
+      Cliquez sur ce lien pour activer votre compte et accéder à Ardoise.
+    </p>
+
+    <a class="btn btn--ghost" routerLink="/connexion">
+      Retour à la connexion
+    </a>
+  </section>
+</main>

@@ -8,8 +8,8 @@
 
     <div class="login-hero__middle">
       <blockquote>
-        « Chaque devis envoyé, chaque facture payée — tenez votre ardoise à jour,
-        sans y penser. »
+        « Chaque devis envoyé, chaque facture payée — tenez votre ardoise à
+        jour, sans y penser. »
       </blockquote>
     </div>
 
@@ -23,19 +23,23 @@
   </section>
 
   <section class="login-panel" aria-label="Connexion">
-    <form class="login-form">
+    <form class="login-form" [formGroup]="loginForm" (ngSubmit)="submit()">
       <div class="login-form__header">
         <h1>Connexion</h1>
         <p>Accédez à votre espace entreprise.</p>
       </div>
 
+      @if (errorMessage) {
+        <p class="form-error" role="alert">{{ errorMessage }}</p>
+      }
+
       <div class="form-field">
         <label for="email">Adresse email</label>
         <input
           id="email"
-          name="email"
           type="email"
           autocomplete="email"
+          formControlName="email"
           placeholder="vous@entreprise.fr"
         />
       </div>
@@ -44,9 +48,9 @@
         <label for="password">Mot de passe</label>
         <input
           id="password"
-          name="password"
           type="password"
           autocomplete="current-password"
+          formControlName="password"
           placeholder="••••••••••"
         />
       </div>
@@ -56,13 +60,17 @@
         <a href="#">Mot de passe oublié ?</a>
       </div>
 
-      <button class="btn btn--primary login-form__submit" type="button">
-        Se connecter
+      <button
+        class="btn btn--primary login-form__submit"
+        type="submit"
+        [disabled]="loading"
+      >
+        {{ loading ? 'Connexion…' : 'Se connecter' }}
       </button>
 
       <p class="login-form__footer">
         Pas encore de compte ?
-        <a href="#">Créer mon entreprise</a>
+        <a routerLink="/inscription">Créer mon entreprise</a>
       </p>
     </form>
   </section>

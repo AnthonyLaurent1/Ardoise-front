@@ -1,0 +1,301 @@
+<main class="onboarding-page">
+  <header class="onboarding-header">
+    <a class="brand" routerLink="/connexion" aria-label="Retour à la connexion">
+      <span class="brand__mark">A</span>
+      <span class="brand__name">Ardoise</span>
+    </a>
+
+    <nav class="steps" aria-label="Étapes de création">
+      <div class="steps__item steps__item--current">
+        <span class="steps__number">1</span>
+        <span class="steps__label">Votre entreprise</span>
+      </div>
+      <span class="steps__separator"></span>
+      <div class="steps__item">
+        <span class="steps__number">2</span>
+        <span class="steps__label">C’est parti</span>
+      </div>
+    </nav>
+
+    <a class="btn btn--ghost skip-button" routerLink="/dashboard">
+      Passer cette étape
+    </a>
+  </header>
+
+  <section class="onboarding-body">
+    <div class="onboarding-intro">
+      <span class="eyebrow">Première connexion</span>
+      <h1>Parlez-nous de votre entreprise</h1>
+      <p>
+        Ces informations apparaîtront automatiquement sur tous vos devis et
+        factures — vous n’aurez plus jamais à les ressaisir.
+      </p>
+    </div>
+
+    <div class="onboarding-grid">
+      <form [formGroup]="companyForm" (ngSubmit)="submit()">
+        <section class="form-section">
+          <h2>Votre compte</h2>
+
+          @if (errorMessage) {
+            <p class="form-error" role="alert">{{ errorMessage }}</p>
+          }
+          <div class="fields-two">
+            <div class="form-field">
+              <label for="firstName">Prénom</label>
+              <input
+                id="firstName"
+                type="text"
+                autocomplete="given-name"
+                formControlName="firstName"
+                placeholder="Anthony"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="lastName">Nom</label>
+              <input
+                id="lastName"
+                type="text"
+                autocomplete="family-name"
+                formControlName="lastName"
+                placeholder="Laurent"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="accountEmail">Adresse email de connexion</label>
+            <input
+              id="accountEmail"
+              type="email"
+              autocomplete="email"
+              formControlName="accountEmail"
+              placeholder="vous@entreprise.fr"
+            />
+          </div>
+
+          <div class="fields-two">
+            <div class="form-field">
+              <label for="password">Mot de passe</label>
+              <input
+                id="password"
+                type="password"
+                autocomplete="new-password"
+                formControlName="password"
+                placeholder="8 caractères minimum"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="passwordConfirmation">Confirmation du mot de passe</label>
+              <input
+                id="passwordConfirmation"
+                type="password"
+                autocomplete="new-password"
+                formControlName="passwordConfirmation"
+                placeholder="Répétez votre mot de passe"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <h2>Identité</h2>
+
+          <div class="logo-row">
+            <div class="logo-placeholder" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              >
+                <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                <circle cx="9" cy="11" r="2"></circle>
+                <path d="M21 16l-4.5-4.5a2 2 0 0 0-2.8 0L7 18"></path>
+              </svg>
+            </div>
+
+            <div>
+              <p class="logo-row__title">Logo de l’entreprise</p>
+              <p class="logo-row__description">
+                PNG ou SVG, fond transparent conseillé
+              </p>
+            </div>
+
+            <label class="btn btn--ghost import-button">
+              Importer
+              <input type="file" accept=".png,.svg,image/png,image/svg+xml" />
+            </label>
+          </div>
+
+          <div class="form-field">
+            <label for="name">Nom de l’entreprise</label>
+            <input
+              id="name"
+              type="text"
+              formControlName="name"
+              placeholder="ex. Atelier Dupont Menuiserie"
+            />
+          </div>
+
+          <div class="fields-two">
+            <div class="form-field">
+              <label for="siret">SIRET</label>
+              <input
+                id="siret"
+                type="text"
+                formControlName="siret"
+                placeholder="501 223 887 00034"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="vatNumber">Numéro de TVA</label>
+              <input
+                id="vatNumber"
+                type="text"
+                formControlName="vatNumber"
+                placeholder="FR12501223887"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <h2>Adresse</h2>
+
+          <div class="form-field">
+            <label for="address">Adresse</label>
+            <input
+              id="address"
+              type="text"
+              formControlName="address"
+              placeholder="14 impasse des Chênes"
+            />
+          </div>
+
+          <div class="fields-two">
+            <div class="form-field">
+              <label for="postalCode">Code postal</label>
+              <input
+                id="postalCode"
+                type="text"
+                formControlName="postalCode"
+                placeholder="33130"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="city">Ville</label>
+              <input
+                id="city"
+                type="text"
+                formControlName="city"
+                placeholder="Bègles"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <h2>Contact</h2>
+
+          <div class="fields-three">
+            <div class="form-field">
+              <label for="email">Email professionnel</label>
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="contact@entreprise.fr"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="phone">Téléphone</label>
+              <input
+                id="phone"
+                type="tel"
+                formControlName="phone"
+                placeholder="05 56 12 34 56"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="website">
+                Site internet <span class="optional">(optionnel)</span>
+              </label>
+              <input
+                id="website"
+                type="url"
+                formControlName="website"
+                placeholder="www.entreprise.fr"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section form-section--last">
+          <h2>Conditions de paiement par défaut</h2>
+
+          <div class="form-field">
+            <label for="paymentTerms">
+              Ce texte sera pré-rempli sur chaque nouveau devis
+            </label>
+            <textarea
+              id="paymentTerms"
+              rows="3"
+              formControlName="paymentTerms"
+              placeholder="ex. Acompte de 30 % à la signature, solde à réception des travaux."
+            ></textarea>
+          </div>
+        </section>
+
+        <div class="form-actions">
+          <a class="btn btn--ghost" routerLink="/connexion">Retour</a>
+          <button class="btn btn--primary" type="submit" [disabled]="loading">
+            {{ loading ? 'Création…' : 'Enregistrer et continuer →' }}
+          </button>
+        </div>
+      </form>
+
+      <aside class="document-preview">
+        <p class="document-preview__label">Aperçu sur vos documents</p>
+
+        <div class="mini-document">
+          <div class="mini-document__logo">A</div>
+
+          <p class="mini-document__name">
+            {{
+              companyForm.controls.name.value || 'Atelier Dupont Menuiserie'
+            }}
+          </p>
+
+          <div class="mini-document__information">
+            <span>
+              {{ companyForm.controls.address.value || '14 impasse des Chênes' }}
+            </span>
+            <br />
+            <span>{{ companyForm.controls.postalCode.value || '33130' }}</span>
+            <span>{{ companyForm.controls.city.value || 'Bègles' }}</span>
+            <br />
+            <span>
+              SIRET {{ companyForm.controls.siret.value || '501 223 887 00034' }}
+            </span>
+            <br />
+            <span>
+              {{ companyForm.controls.email.value || 'contact@entreprise.fr' }}
+            </span>
+          </div>
+
+          <div class="mini-document__rule"></div>
+          <p class="mini-document__tag">
+            Devis n° DEV-2026-0009 · aperçu automatique
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
