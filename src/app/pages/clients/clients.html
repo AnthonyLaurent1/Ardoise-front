@@ -1,9 +1,198 @@
 <section class="page-content">
-  <header class="page-header">
+  <header class="page-header clients-header">
     <div>
       <h1>Clients</h1>
-      <p>Liste des clients enregistrés.</p>
+      <p>{{ clients.length }} client{{ clients.length > 1 ? 's' : '' }} enregistré{{ clients.length > 1 ? 's' : '' }}.</p>
     </div>
-    <button class="btn btn--primary" type="button">+ Nouveau client</button>
+
+    <button class="btn btn--primary" type="button" (click)="openCreate()">
+      + Nouveau client
+    </button>
   </header>
+
+  @if (errorMessage && !showModal) {
+    <p class="feedback">{{ errorMessage }}</p>
+  }
+
+  <div class="clients-toolbar">
+    <input
+      type="search"
+      placeholder="Rechercher un client…"
+      [value]="search"
+      (input)="search = $any($event.target).value"
+    />
+
+    <div class="filters">
+      <button
+        type="button"
+        class="btn btn--ghost"
+        [class.filter--active]="selectedType === 'all'"
+        (click)="selectedType = 'all'"
+      >
+        Tous
+      </button>
+
+      <button
+        type="button"
+        class="btn btn--ghost"
+        [class.filter--active]="selectedType === 'business'"
+        (click)="selectedType = 'business'"
+      >
+        Professionnels
+      </button>
+
+      <button
+        type="button"
+        class="btn btn--ghost"
+        [class.filter--active]="selectedType === 'individual'"
+        (click)="selectedType = 'individual'"
+      >
+        Particuliers
+      </button>
+    </div>
+  </div>
+
+  <div class="card clients-card">
+    @if (loading) {
+      <p class="empty-state">Chargement des clients…</p>
+    } @else if (!filteredClients.length) {
+      <div class="empty-state">
+        <h3>Aucun client trouvé</h3>
+        <p>Ajoutez votre premier client pour créer ensuite un devis.</p>
+        <button class="btn btn--primary" type="button" (click)="openCreate()">
+          + Nouveau client
+        </button>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="clients-table">
+          <thead>
+          <tr>
+            <th>Client</th>
+            <th>Type</th>
+            <th>Email</th>
+            <th>Téléphone</th>
+            <th>Ville</th>
+            <th></th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (client of filteredClients; track client.id) {
+              <tr>
+                <td>
+                  <div class="client-name">
+                    <span class="avatar">{{ initials(client.name) }}</span>
+                    <div>
+                      <strong>{{ client.name }}</strong>
+                      @if (client.contactName) {
+                        <span>{{ client.contactName }}</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="type-badge">{{ typeLabel(client.type) }}</span>
+                </td>
+
+                <td>{{ client.email || '—' }}</td>
+                <td>{{ client.phone || '—' }}</td>
+                <td>{{ client.city || '—' }}</td>
+
+                <td class="actions">
+                  <a [routerLink]="['/clients', client.id]">Voir →</a>
+
+                  <button
+                    class="actions__delete"
+                    type="button"
+                    (click)="delete(client)"
+                  >
+                    Supprimer
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
 </section>
+
+@if (showModal) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <section class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="modal__header">
+        <div>
+          <h2>{{ editingClient ? 'Modifier le client' : 'Nouveau client' }}</h2>
+          <p>Ces informations seront disponibles sur vos devis et factures.</p>
+        </div>
+
+        <button type="button" class="modal__close" (click)="closeModal()">×</button>
+      </header>
+
+      @if (errorMessage) {
+        <p class="feedback">{{ errorMessage }}</p>
+      }
+
+      <form [formGroup]="clientForm" (ngSubmit)="save()">
+        <div class="form-field">
+          <label for="type">Type de client</label>
+          <select id="type" formControlName="type">
+            <option value="individual">Particulier</option>
+            <option value="business">Professionnel</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="name">Nom du client / entreprise</label>
+          <input id="name" type="text" formControlName="name" />
+        </div>
+
+        <div class="form-field">
+          <label for="contactName">Nom du contact</label>
+          <input id="contactName" type="text" formControlName="contactName" />
+        </div>
+
+        <div class="fields-two">
+          <div class="form-field">
+            <label for="email">Email</label>
+            <input id="email" type="email" formControlName="email" />
+          </div>
+
+          <div class="form-field">
+            <label for="phone">Téléphone</label>
+            <input id="phone" type="tel" formControlName="phone" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="address">Adresse</label>
+          <input id="address" type="text" formControlName="address" />
+        </div>
+
+        <div class="fields-two fields-two--address">
+          <div class="form-field">
+            <label for="postalCode">Code postal</label>
+            <input id="postalCode" type="text" formControlName="postalCode" />
+          </div>
+
+          <div class="form-field">
+            <label for="city">Ville</label>
+            <input id="city" type="text" formControlName="city" />
+          </div>
+        </div>
+
+        <footer class="modal__footer">
+          <button class="btn btn--ghost" type="button" (click)="closeModal()">
+            Annuler
+          </button>
+          <button class="btn btn--primary" type="submit" [disabled]="saving">
+            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

@@ -1,0 +1,123 @@
+<section class="page-content">
+  @if (loading) {
+    <p class="loading">Chargement du client…</p>
+  } @else if (errorMessage) {
+    <div class="error-state">
+      <h1>{{ errorMessage }}</h1>
+      <a class="btn btn--ghost" routerLink="/clients">Retour aux clients</a>
+    </div>
+  } @else if (client) {
+    <header class="page-header detail-header">
+      <div>
+        <h1>Fiche client</h1>
+        <p>{{ client.name }}</p>
+      </div>
+
+      <div class="detail-header__actions">
+        <a class="btn btn--ghost" routerLink="/clients">Modifier</a>
+        <a class="btn btn--primary" routerLink="/devis">+ Créer un devis</a>
+      </div>
+    </header>
+
+    <div class="detail-grid">
+      <section>
+        <nav class="tabs">
+          <button
+            type="button"
+            class="tab"
+            [class.on]="activeTab === 'quotes'"
+            (click)="activeTab = 'quotes'"
+          >
+            Devis ({{ quotes.length }})
+          </button>
+
+          <button
+            type="button"
+            class="tab"
+            [class.on]="activeTab === 'invoices'"
+            (click)="activeTab = 'invoices'"
+          >
+            Factures ({{ invoices.length }})
+          </button>
+        </nav>
+
+        <article class="card documents-card">
+          <div class="table-wrapper">
+            <table class="documents-table">
+              <thead>
+              <tr>
+                <th>Réf.</th>
+                <th>Objet</th>
+                <th class="align-right">Montant TTC</th>
+                <th>Statut</th>
+              </tr>
+              </thead>
+
+              <tbody>
+                @for (document of documents; track document.reference) {
+                  <tr>
+                    <td class="reference">{{ document.reference }}</td>
+                    <td>{{ document.subject }}</td>
+                    <td class="amount">{{ document.amount }}</td>
+                    <td>
+                      <span
+                        class="document-status"
+                        [class.document-status--accepted]="document.status === 'accepted'"
+                        [class.document-status--sent]="document.status === 'sent'"
+                        [class.document-status--expired]="document.status === 'expired'"
+                        [class.document-status--paid]="document.status === 'paid'"
+                      >
+                        {{ document.label }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <aside>
+        <article class="card">
+          <header class="card__header">
+            <h3>Informations</h3>
+          </header>
+
+          <div class="card__body">
+            <div class="client-summary">
+              <span class="client-summary__avatar">{{ initials }}</span>
+
+              <div>
+                <h2>{{ client.name }}</h2>
+                <p>{{ typeLabel }}</p>
+              </div>
+            </div>
+
+            <div class="information-grid">
+              @if (client.contactName) {
+                <span>Contact</span>
+                <strong>{{ client.contactName }}</strong>
+              }
+
+              <span>Email</span>
+              <strong>{{ client.email || '—' }}</strong>
+
+              <span>Téléphone</span>
+              <strong>{{ client.phone || '—' }}</strong>
+
+              <span>Adresse</span>
+              <strong>{{ address }}</strong>
+
+              <span>SIRET</span>
+              <strong class="reference">—</strong>
+
+              <span>N° TVA</span>
+              <strong class="reference">—</strong>
+            </div>
+          </div>
+        </article>
+      </aside>
+    </div>
+  }
+</section>

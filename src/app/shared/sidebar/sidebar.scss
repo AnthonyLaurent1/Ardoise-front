@@ -1,13 +1,14 @@
 :host {
-  display: block;
+  display: flex;
   flex: 0 0 220px;
+  align-self: stretch;
 }
-
 .sidebar {
   display: flex;
   flex-direction: column;
   width: 220px;
-  min-height: 100vh;
+  min-height: 100%;
+  flex: 1;
   padding: 26px 0;
   background: var(--color-ink, #14213d);
   color: #c9d2e8;

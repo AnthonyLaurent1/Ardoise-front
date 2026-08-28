@@ -1,9 +1,78 @@
 <section class="page-content">
-  <header class="page-header">
+  <header class="page-header devis-header">
     <div>
       <h1>Devis</h1>
-      <p>Création et suivi des devis.</p>
+      <p>{{ quotes.length }} devis enregistré{{ quotes.length > 1 ? 's' : '' }}.</p>
     </div>
-    <button class="btn btn--primary" type="button">+ Nouveau devis</button>
+
+    <a class="btn btn--primary" routerLink="/devis/nouveau">
+      + Nouveau devis
+    </a>
   </header>
+
+  @if (errorMessage) {
+    <p class="feedback">{{ errorMessage }}</p>
+  }
+
+  <article class="card">
+    @if (loading) {
+      <p class="empty-state">Chargement des devis…</p>
+    } @else if (!quotes.length) {
+      <div class="empty-state">
+        <h3>Aucun devis pour le moment</h3>
+        <p>Crée ton premier devis pour le retrouver ici.</p>
+        <a class="btn btn--primary" routerLink="/devis/nouveau">
+          + Nouveau devis
+        </a>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="devis-table">
+          <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Client</th>
+            <th>Date</th>
+            <th class="align-right">Montant TTC</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (quote of quotes; track quote.id) {
+              <tr>
+                <td class="reference">{{ quote.reference }}</td>
+                <td>{{ quote.clientName }}</td>
+                <td>{{ formatDate(quote.issuedAt) }}</td>
+                <td class="amount">{{ formatAmount(quote.totalTtc) }}</td>
+                <td>
+                  <span
+                    class="status"
+                    [class.status--draft]="quote.status === 'draft'"
+                    [class.status--sent]="quote.status === 'sent'"
+                    [class.status--accepted]="quote.status === 'accepted'"
+                    [class.status--expired]="quote.status === 'expired'"
+                  >
+                    {{ statusLabel(quote.status) }}
+                  </span>
+                </td>
+                <td class="devis-actions">
+                  <a [routerLink]="['/devis', quote.id, 'previsualisation']">
+                    Prévisualiser
+                  </a>
+
+                  @if (quote.status === 'draft') {
+                    <a [routerLink]="['/devis', quote.id, 'modifier']">
+                      Modifier
+                    </a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </article>
 </section>

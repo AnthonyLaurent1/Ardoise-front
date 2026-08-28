@@ -10,7 +10,9 @@ import {Inscription} from './pages/auth/inscription/inscription';
 import {authGuard} from './core/auth/auth.guard';
 import { UnknownRouteRedirect } from './core/auth/unknown-route-redirect';
 import {VerificationEmail} from './pages/auth/verification-email/verification-email';
-
+import {ClientDetail} from './pages/client-detail/client-detail';
+import {QuoteForm} from './pages/quote-form/quote-form/quote-form';
+import { QuotePreview } from './pages/quotes-preview/quotes-preview';
 export const routes: Routes = [
   {
     path: '',
@@ -36,7 +38,12 @@ export const routes: Routes = [
     children: [
       { path: 'dashboard', component: Dashboard },
       { path: 'clients', component: Clients },
+      { path: 'clients/:id', component: ClientDetail },
       { path: 'devis', component: Devis },
+      { path: 'devis/nouveau', component: QuoteForm },
+      { path: 'devis/previsualisation', component: QuotePreview },
+      {path: 'devis/:id/modifier',component: QuoteForm,},
+      {path: 'devis/:id/previsualisation', component: QuotePreview,},
       { path: 'factures', component: Factures },
       { path: 'parametres', component: Parametres },
     ],

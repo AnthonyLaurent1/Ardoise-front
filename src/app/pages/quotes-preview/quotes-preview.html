@@ -1,0 +1,159 @@
+@if (loading) {
+  <div class="empty-state">Chargement du devis…</div>
+} @else if (errorMessage) {
+  <div class="empty-state">
+    <h1>Une erreur est survenue</h1>
+    <p>{{ errorMessage }}</p>
+    <a class="btn btn--ghost" routerLink="/devis">Retour aux devis</a>
+  </div>
+} @else if (preview; as document) {
+  <section class="page-content">
+    <header class="page-header">
+      <div>
+        <h1>Prévisualisation</h1>
+        <p>
+          {{ document.reference || 'Nouveau devis' }} · avant envoi
+        </p>
+      </div>
+
+      <div class="page-header__actions">
+        @if (quoteId) {
+          <a
+            class="btn btn--ghost"
+            [routerLink]="['/devis', quoteId, 'modifier']"
+          >
+            ← Modifier
+          </a>
+        } @else {
+          <a class="btn btn--ghost" routerLink="/devis/nouveau">
+            ← Modifier
+          </a>
+        }
+
+        <button type="button" class="btn btn--primary">
+          Envoyer au client →
+        </button>
+      </div>
+    </header>
+
+    <article class="doc-page">
+      <div class="doc-stamp-corner">
+        <span class="stamp">Brouillon</span>
+      </div>
+
+      <header class="doc-head">
+        <div class="co-block">
+          <div class="logo-ph">{{ companyInitials }}</div>
+
+          <div class="co-name">
+            {{ document.company?.name || 'Votre entreprise' }}
+          </div>
+
+          <div class="co-info">
+            @if (document.company?.address) {
+              {{ document.company?.address }}<br />
+            }
+
+            @if (document.company?.postalCode || document.company?.city) {
+              {{ document.company?.postalCode }}
+              {{ document.company?.city }}<br />
+            }
+          </div>
+        </div>
+
+        <div class="doc-meta">
+          <div class="doc-title">Devis</div>
+          <div class="doc-num">
+            {{ document.reference || 'BROUILLON' }}
+          </div>
+          <div class="doc-date">
+            Émis le {{ formatDate(issuedAt) }}
+            · valable {{ document.validityDays || 30 }} jours
+          </div>
+        </div>
+      </header>
+
+      <section class="doc-client">
+        <div class="lbl">Adressé à</div>
+        <div class="n">{{ document.client.name }}</div>
+
+        @if (document.client.address) {
+          {{ document.client.address }}<br />
+        }
+
+        @if (document.client.postalCode || document.client.city) {
+          {{ document.client.postalCode }}
+          {{ document.client.city }}<br />
+        }
+
+        @if (document.client.email) {
+          {{ document.client.email }}
+        }
+      </section>
+
+      <table class="doc-tbl">
+        <thead>
+        <tr>
+          <th>Désignation</th>
+          <th class="num">Qté</th>
+          <th class="num">Prix unit.</th>
+          <th class="num">TVA</th>
+          <th class="num">Total HT</th>
+        </tr>
+        </thead>
+
+        <tbody>
+          @for (line of document.lines; track $index) {
+            <tr>
+              <td>{{ line.description }}</td>
+              <td class="num">{{ line.quantity }}</td>
+              <td class="num">{{ line.unitPrice | number: '1.2-2' }} €</td>
+              <td class="num">{{ line.vatRate }} %</td>
+              <td class="num">
+                {{ line.quantity * line.unitPrice | number: '1.2-2' }} €
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <section class="doc-totals">
+        <div class="trow">
+          <span>Total HT</span>
+          <span>{{ totalHt | number: '1.2-2' }} €</span>
+        </div>
+
+        <div class="trow">
+          <span>TVA</span>
+          <span>{{ totalTax | number: '1.2-2' }} €</span>
+        </div>
+
+        <div class="trow grand">
+          <span>Total TTC</span>
+          <span>{{ totalTtc | number: '1.2-2' }} €</span>
+        </div>
+      </section>
+
+      <footer class="doc-cond">
+        @if (document.paymentTerms) {
+          Conditions de paiement — {{ document.paymentTerms }}
+        } @else {
+          Conditions de paiement à définir.
+        }
+
+        Ce devis est valable {{ document.validityDays || 30 }} jours à compter
+        de sa date d’émission.
+      </footer>
+    </article>
+
+    <div class="doc-actions">
+      <button type="button" class="btn btn--ghost">
+        Télécharger le PDF
+      </button>
+
+      <button type="button" class="btn btn--primary">
+        Envoyer par email
+      </button>
+    </div>
+  </section>
+}

@@ -1,9 +1,86 @@
-<section class="page-content">
-  <header class="page-header">
+<section class="page-content dashboard">
+  <header class="page-header dashboard__header">
     <div>
-      <h1>Bonjour {{ firstName }}</h1>
+      <h1>Bonjour, {{ firstName }} 👋</h1>
       <p>Voici l’activité de votre entreprise cette semaine.</p>
     </div>
+
     <a class="btn btn--primary" routerLink="/devis">+ Nouveau devis</a>
   </header>
+
+  <section class="kpi-grid" aria-label="Indicateurs de l'entreprise">
+    @for (kpi of kpis; track kpi.label) {
+      <article class="kpi-card">
+        <p class="kpi-card__label">{{ kpi.label }}</p>
+        <p class="kpi-card__value">{{ kpi.value }}</p>
+        <p
+          class="kpi-card__detail"
+          [class.kpi-card__detail--danger]="kpi.tone === 'danger'"
+        >
+          {{ kpi.detail }}
+        </p>
+      </article>
+    }
+  </section>
+
+  <section class="dashboard-grid">
+    <article class="card revenue-card">
+      <header class="card__header">
+        <h3>Chiffre d’affaires mensuel</h3>
+        <span class="period-badge">6 derniers mois</span>
+      </header>
+
+      <div class="card__body">
+        <div class="chart" aria-label="Évolution du chiffre d'affaires">
+          @for (month of monthlyRevenue; track month.label) {
+            <div class="chart__column">
+              <div
+                class="chart__bar"
+                [class.chart__bar--current]="month.current"
+                [style.height.px]="month.value"
+              ></div>
+              <span
+                class="chart__label"
+                [class.chart__label--current]="month.current"
+              >
+                {{ month.label }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+    </article>
+
+    <article class="card activity-card">
+      <header class="card__header">
+        <h3>Activité récente</h3>
+      </header>
+
+      <div class="card__body">
+        <ul class="activity-list">
+          @for (activity of activities; track activity.meta) {
+            <li class="activity-list__item">
+              <span
+                class="activity-list__dot"
+                [class.activity-list__dot--blue]="activity.color === 'blue'"
+                [class.activity-list__dot--green]="activity.color === 'green'"
+                [class.activity-list__dot--gold]="activity.color === 'gold'"
+              ></span>
+
+              <div>
+                <p class="activity-list__text">
+                  @if (activity.reference) {
+                    <strong class="reference">{{ activity.reference }}</strong>
+                    —
+                  }
+                  {{ activity.text }}
+                </p>
+                <p class="activity-list__meta">{{ activity.meta }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    </article>
+  </section>
 </section>

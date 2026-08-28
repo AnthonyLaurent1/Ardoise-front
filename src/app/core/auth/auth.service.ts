@@ -92,6 +92,17 @@ export class AuthService {
     return this.restoreSession();
   }
 
+  updateCurrentCompany(company: AuthSession['company']): void {
+    if (!this.session) {
+      return;
+    }
+
+    this.session = {
+      ...this.session,
+      company,
+    };
+  }
+
   logout(): Observable<void> {
     return this.http
       .post<void>(`${environment.apiUrl}/auth/logout`, {})
