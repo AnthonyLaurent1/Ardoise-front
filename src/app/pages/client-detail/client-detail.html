@@ -15,7 +15,7 @@
 
       <div class="detail-header__actions">
         <a class="btn btn--ghost" routerLink="/clients">Modifier</a>
-        <a class="btn btn--primary" routerLink="/devis">+ Créer un devis</a>
+        <a class="btn btn--primary" routerLink="/devis/nouveau">+ Créer un devis</a>
       </div>
     </header>
 
@@ -50,6 +50,7 @@
                 <th>Objet</th>
                 <th class="align-right">Montant TTC</th>
                 <th>Statut</th>
+                <th>Actions</th>
               </tr>
               </thead>
 
@@ -69,6 +70,23 @@
                       >
                         {{ document.label }}
                       </span>
+                    </td>
+                    <td>
+                      @if (
+                        activeTab === 'quotes' &&
+                        document.status === 'accepted' &&
+                        document.id
+                        ) {
+                        <a
+                          class="create-invoice-link"
+                          [routerLink]="[
+                          '/factures/nouvelle/depuis-devis',
+                          document.id
+                        ]"
+                        >
+                          Créer la facture →
+                        </a>
+                      }
                     </td>
                   </tr>
                 }
@@ -109,11 +127,13 @@
               <span>Adresse</span>
               <strong>{{ address }}</strong>
 
-              <span>SIRET</span>
-              <strong class="reference">—</strong>
+              @if (client.type === 'business') {
+                <span>SIRET</span>
+                <strong>{{ formatSiret(client.siret) }}</strong>
 
-              <span>N° TVA</span>
-              <strong class="reference">—</strong>
+                <span>N° TVA</span>
+                <strong>{{ client.vatNumber }}</strong>
+              }
             </div>
           </div>
         </article>

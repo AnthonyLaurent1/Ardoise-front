@@ -1,0 +1,63 @@
+<section class="page-content">
+  <header class="page-header">
+    <div>
+      <h1>Nouvelle facture</h1>
+      <p>Comment voulez-vous créer cette facture ?</p>
+    </div>
+
+    <a class="btn btn--ghost" routerLink="/factures">← Annuler</a>
+  </header>
+
+  <div class="choice-grid">
+    <article class="choice-card choice-card--recommended">
+      <div class="choice-icon">↗</div>
+      <h3>Depuis un devis existant</h3>
+      <p>
+        Reprend automatiquement le client, les lignes, quantités, prix, TVA et
+        conditions d’un devis accepté.
+      </p>
+
+      <a class="choice-link" href="#accepted-quotes">
+        Choisir un devis ↓
+      </a>
+    </article>
+
+    <a class="choice-card" routerLink="/factures/nouvelle/sans-devis">
+      <div class="choice-icon">+</div>
+      <h3>Sans devis</h3>
+      <p>
+        Créez une facture de A à Z pour une prestation sans devis préalable.
+      </p>
+
+      <span class="choice-link">Créer manuellement →</span>
+    </a>
+  </div>
+
+  <section id="accepted-quotes" class="accepted-quotes">
+    <p class="accepted-quotes__label">Devis acceptés disponibles</p>
+
+    @if (loading) {
+      <p>Chargement des devis…</p>
+    } @else if (errorMessage) {
+      <p class="feedback">{{ errorMessage }}</p>
+    } @else if (!quotes.length) {
+      <p class="empty-state">
+        Aucun devis accepté n’est disponible pour le moment.
+      </p>
+    } @else {
+      @for (quote of quotes; track quote.id) {
+        <a
+          class="quote-pick"
+          [routerLink]="['/factures/nouvelle/depuis-devis', quote.id]"
+        >
+          <span class="quote-pick__reference">{{ quote.reference }}</span>
+          <strong>{{ quote.clientName }}</strong>
+          <span class="quote-pick__amount">
+            {{ formatAmount(quote.totalTtc) }}
+          </span>
+          <span class="quote-pick__action">Utiliser →</span>
+        </a>
+      }
+    }
+  </section>
+</section>

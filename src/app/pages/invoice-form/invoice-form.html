@@ -1,0 +1,201 @@
+<section class="page-content">
+  <form [formGroup]="invoiceForm" (ngSubmit)="save('sent')">
+    <header class="page-header invoice-header">
+      <div>
+        <h1>Nouvelle facture</h1>
+        <p>Sans devis associé · Brouillon</p>
+      </div>
+
+      <div class="invoice-header__actions">
+        <a class="btn btn--ghost" routerLink="/factures/nouvelle">
+          ← Retour
+        </a>
+
+        <button
+          type="button"
+          class="btn btn--ghost"
+          [disabled]="saving"
+          (click)="save('draft')"
+        >
+          Enregistrer le brouillon
+        </button>
+
+        <button type="submit" class="btn btn--primary" [disabled]="saving">
+          {{ saving ? 'Création…' : 'Créer la facture →' }}
+        </button>
+      </div>
+    </header>
+
+    @if (errorMessage) {
+      <p class="feedback">{{ errorMessage }}</p>
+    }
+
+    @if (loading) {
+      <p class="empty-state">Chargement des clients…</p>
+    } @else {
+      <div class="invoice-grid">
+        <div>
+          <article class="card invoice-card">
+            <header class="card__header">
+              <h3>Client</h3>
+            </header>
+
+            <div class="card__body">
+              <div class="form-field form-field--last">
+                <label for="clientId">Client concerné</label>
+
+                <select id="clientId" formControlName="clientId">
+                  <option [ngValue]="null">— Sélectionner un client —</option>
+
+                  @for (client of clients; track client.id) {
+                    <option [ngValue]="client.id">
+                      {{ client.name }}
+                      {{ client.email ? ' — ' + client.email : '' }}
+                    </option>
+                  }
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <article class="card invoice-card">
+            <header class="card__header">
+              <h3>Prestations &amp; produits</h3>
+            </header>
+
+            <div class="card__body">
+              <div class="table-wrapper">
+                <table class="line-table">
+                  <thead>
+                  <tr>
+                    <th>Désignation</th>
+                    <th>Qté</th>
+                    <th>Prix unitaire</th>
+                    <th>TVA</th>
+                    <th class="align-right">Total HT</th>
+                    <th></th>
+                  </tr>
+                  </thead>
+
+                  <tbody formArrayName="lines">
+                    @for (line of lines.controls; track $index; let i = $index) {
+                      <tr [formGroupName]="i">
+                        <td>
+                          <input
+                            type="text"
+                            formControlName="description"
+                            placeholder="ex. Intervention dépannage"
+                          />
+                        </td>
+
+                        <td>
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            formControlName="quantity"
+                          />
+                        </td>
+
+                        <td>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            formControlName="unitPrice"
+                          />
+                        </td>
+
+                        <td>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            formControlName="vatRate"
+                          />
+                        </td>
+
+                        <td class="amount">
+                          {{ formatAmount(getLineTotal(line)) }}
+                        </td>
+
+                        <td>
+                          <button
+                            class="remove-line"
+                            type="button"
+                            [disabled]="lines.length === 1"
+                            (click)="removeLine(i)"
+                          >
+                            ×
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <button class="add-line" type="button" (click)="addLine()">
+                + Ajouter une ligne
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <aside>
+          <article class="card invoice-card">
+            <header class="card__header">
+              <h3>Totaux</h3>
+            </header>
+
+            <div class="card__body">
+              <div class="totals">
+                <div>
+                  <span>Total HT</span>
+                  <strong>{{ formatAmount(totalHt) }}</strong>
+                </div>
+
+                <div>
+                  <span>TVA</span>
+                  <strong>{{ formatAmount(totalTax) }}</strong>
+                </div>
+
+                <div class="totals__grand">
+                  <span>Total TTC</span>
+                  <strong>{{ formatAmount(totalTtc) }}</strong>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card invoice-card">
+            <header class="card__header">
+              <h3>Détails</h3>
+            </header>
+
+            <div class="card__body">
+              <div class="form-field">
+                <label for="issuedAt">Date d’émission</label>
+                <input id="issuedAt" type="date" formControlName="issuedAt" />
+              </div>
+
+              <div class="form-field">
+                <label for="dueAt">Date d’échéance</label>
+                <input id="dueAt" type="date" formControlName="dueAt" />
+              </div>
+
+              <div class="form-field form-field--last">
+                <label for="paymentTerms">Conditions de paiement</label>
+                <textarea
+                  id="paymentTerms"
+                  rows="4"
+                  formControlName="paymentTerms"
+                ></textarea>
+              </div>
+            </div>
+          </article>
+        </aside>
+      </div>
+    }
+  </form>
+</section>

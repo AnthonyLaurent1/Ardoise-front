@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environment';
 import {Client, ClientPayload} from './client.model';
+import { Quote } from '../quotes/quote.model';
 
 @Injectable({
   providedIn: 'root',
@@ -12,6 +13,12 @@ export class ClientService {
 
   list(): Observable<Client[]> {
     return this.http.get<Client[]>(`${environment.apiUrl}/clients`);
+  }
+
+  listQuotes(id: number): Observable<Quote[]> {
+    return this.http.get<Quote[]>(
+      `${environment.apiUrl}/clients/${id}/quotes`,
+    );
   }
 
   create(payload: ClientPayload): Observable<Client> {

@@ -155,6 +155,41 @@
           <input id="contactName" type="text" formControlName="contactName" />
         </div>
 
+        @if (clientForm.controls.type.value === 'business') {
+          <div class="fields-two">
+            <div class="form-field">
+              <label for="siret">Numéro SIRET</label>
+              <input
+                id="siret"
+                type="text"
+                inputmode="numeric"
+                maxlength="14"
+                placeholder="12345678901234"
+                formControlName="siret"
+              />
+
+              @if (
+                clientForm.controls.siret.touched &&
+                clientForm.controls.siret.invalid
+                ) {
+                <small class="field-error">
+                  Le SIRET doit contenir 14 chiffres.
+                </small>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="vatNumber">N° TVA intracommunautaire</label>
+              <input
+                id="vatNumber"
+                type="text"
+                placeholder="FR12345678901"
+                formControlName="vatNumber"
+              />
+            </div>
+          </div>
+        }
+
         <div class="fields-two">
           <div class="form-field">
             <label for="email">Email</label>

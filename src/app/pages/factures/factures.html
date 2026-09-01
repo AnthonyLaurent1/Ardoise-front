@@ -2,8 +2,107 @@
   <header class="page-header">
     <div>
       <h1>Factures</h1>
-      <p>Suivi des factures émises, payées et en retard.</p>
+      <p>{{ invoices.length }} facture{{ invoices.length > 1 ? 's' : '' }}.</p>
     </div>
-    <button class="btn btn--primary" type="button">+ Nouvelle facture</button>
+
+    <a class="btn btn--primary" routerLink="/factures/nouvelle">
+      + Nouvelle facture
+    </a>
   </header>
+
+  <div class="invoices-toolbar">
+    <input
+      type="search"
+      placeholder="Rechercher une facture ou un client…"
+      [value]="search"
+      (input)="search = $any($event.target).value"
+    />
+
+    <select
+      [value]="selectedStatus"
+      (change)="selectedStatus = $any($event.target).value"
+    >
+      <option value="all">Tous les statuts</option>
+      <option value="draft">Brouillon</option>
+      <option value="sent">Envoyée</option>
+      <option value="paid">Payée</option>
+      <option value="late">En retard</option>
+    </select>
+
+    <select
+      [value]="selectedClient"
+      (change)="selectedClient = $any($event.target).value"
+    >
+      <option value="all">Tous les clients</option>
+
+      @for (clientName of clientNames; track clientName) {
+        <option [value]="clientName">{{ clientName }}</option>
+      }
+    </select>
+  </div>
+
+  @if (errorMessage) {
+    <p class="feedback">{{ errorMessage }}</p>
+  }
+
+  <article class="card invoices-card">
+    @if (loading) {
+      <p class="empty-state">Chargement des factures…</p>
+    } @else if (!filteredInvoices.length) {
+      <div class="empty-state">
+        <h3>Aucune facture trouvée</h3>
+        <p>Modifie tes critères de recherche ou crée une nouvelle facture.</p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="invoices-table">
+          <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Client</th>
+            <th>Date</th>
+            <th class="align-right">Montant TTC</th>
+            <th>Statut</th>
+            <th></th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (invoice of filteredInvoices; track invoice.id) {
+              <tr>
+                <td class="reference">{{ invoice.reference }}</td>
+
+                <td>
+                  <div class="client-cell">
+                    <span class="client-avatar">
+                      {{ initials(invoice.clientName) }}
+                    </span>
+                    {{ invoice.clientName }}
+                  </div>
+                </td>
+
+                <td>{{ formatDate(invoice.issuedAt) }}</td>
+
+                <td class="amount">
+                  {{ formatAmount(invoice.totalTtc) }}
+                </td>
+
+                <td>
+                  <span [class]="'stamp ' + stampClass(invoice.status)">
+                    {{ statusLabel(invoice.status) }}
+                  </span>
+                </td>
+
+                <td>
+                  <button type="button" class="pdf-link">
+                    PDF ↓
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </article>
 </section>

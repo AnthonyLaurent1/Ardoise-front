@@ -10,6 +10,8 @@ export interface Client {
   address: string | null;
   postalCode: string | null;
   city: string | null;
+  siret: string | null;
+  vatNumber: string | null;
   createdAt: string;
 }
 
@@ -22,4 +24,6 @@ export interface ClientPayload {
   address: string;
   postalCode: string;
   city: string;
+  siret: string;
+  vatNumber: string;
 }

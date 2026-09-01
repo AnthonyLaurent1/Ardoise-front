@@ -3,9 +3,16 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Client } from '../../core/clients/client.model';
 import { ClientService } from '../../core/clients/client.service';
 
-type DocumentStatus = 'accepted' | 'sent' | 'expired' | 'paid';
+type DocumentStatus =
+  | 'draft'
+  | 'accepted'
+  | 'sent'
+  | 'expired'
+  | 'paid'
+  | 'late';
 
 type Document = {
+  id?: number;
   reference: string;
   subject: string;
   amount: string;
@@ -27,30 +34,7 @@ export class ClientDetail implements OnInit {
   loading = true;
   errorMessage = '';
   activeTab: 'quotes' | 'invoices' = 'quotes';
-
-  readonly quotes: Document[] = [
-    {
-      reference: 'DEV-2026-0003',
-      subject: 'Rénovation cuisine',
-      amount: '2 500,00 €',
-      status: 'accepted',
-      label: 'Accepté',
-    },
-    {
-      reference: 'DEV-2026-0007',
-      subject: 'Pose parquet salon',
-      amount: '1 180,00 €',
-      status: 'sent',
-      label: 'Envoyé',
-    },
-    {
-      reference: 'DEV-2026-0002',
-      subject: 'Devis initial',
-      amount: '3 200,00 €',
-      status: 'expired',
-      label: 'Expiré',
-    },
-  ];
+  quotes: Document[] = [];
 
   readonly invoices: Document[] = [
     {
@@ -61,6 +45,44 @@ export class ClientDetail implements OnInit {
       label: 'Payée',
     },
   ];
+
+  private quoteStatusLabel(status: string): string {
+    return {
+      draft: 'Brouillon',
+      sent: 'Envoyé',
+      accepted: 'Accepté',
+      expired: 'Expiré',
+    }[status] ?? status;
+  }
+
+  private formatAmount(value: string): string {
+    return new Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(Number(value));
+  }
+
+  private formatDate(value: string): string {
+    return new Intl.DateTimeFormat('fr-FR').format(new Date(value));
+  }
+
+  private loadQuotes(clientId: number): void {
+    this.clientService.listQuotes(clientId).subscribe({
+      next: (quotes) => {
+        this.quotes = quotes.map((quote) => ({
+          id: quote.id,
+          reference: quote.reference,
+          subject: `Devis du ${this.formatDate(quote.issuedAt)}`,
+          amount: this.formatAmount(quote.totalTtc),
+          status: quote.status,
+          label: this.quoteStatusLabel(quote.status),
+        }));
+      },
+      error: () => {
+        this.errorMessage = 'Impossible de charger les devis du client.';
+      },
+    });
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -75,6 +97,7 @@ export class ClientDetail implements OnInit {
       next: (client) => {
         this.client = client;
         this.loading = false;
+        this.loadQuotes(client.id);
       },
       error: (error) => {
         this.errorMessage =
@@ -115,5 +138,22 @@ export class ClientDetail implements OnInit {
     ]
       .filter(Boolean)
       .join(', ') || '—';
+  }
+
+  formatSiret(siret: string | null): string {
+    if (!siret) {
+      return '—';
+    }
+
+    const digits = siret.replace(/\D/g, '');
+
+    if (digits.length !== 14) {
+      return siret;
+    }
+
+    return digits.replace(
+      /^(\d{3})(\d{3})(\d{3})(\d{5})$/,
+      '$1 $2 $3 $4',
+    );
   }
 }

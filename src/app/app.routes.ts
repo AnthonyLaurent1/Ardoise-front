@@ -13,6 +13,10 @@ import {VerificationEmail} from './pages/auth/verification-email/verification-em
 import {ClientDetail} from './pages/client-detail/client-detail';
 import {QuoteForm} from './pages/quote-form/quote-form/quote-form';
 import { QuotePreview } from './pages/quotes-preview/quotes-preview';
+import { InvoiceFromQuote } from './pages/invoice-from-quote/invoice-from-quote';
+import {InvoiceChoice} from './pages/invoice-choice/invoice-choice';
+import {InvoiceForm} from './pages/invoice-form/invoice-form';
+
 export const routes: Routes = [
   {
     path: '',
@@ -45,6 +49,9 @@ export const routes: Routes = [
       {path: 'devis/:id/modifier',component: QuoteForm,},
       {path: 'devis/:id/previsualisation', component: QuotePreview,},
       { path: 'factures', component: Factures },
+      { path: 'factures/nouvelle', component: InvoiceChoice },
+      {path: 'factures/nouvelle/depuis-devis/:quoteId', component: InvoiceFromQuote },
+      { path: 'factures/nouvelle/sans-devis', component: InvoiceForm },
       { path: 'parametres', component: Parametres },
     ],
   },

@@ -1,0 +1,199 @@
+<section class="page-content">
+  @if (loading) {
+    <p class="empty-state">Chargement du devis…</p>
+  } @else if (errorMessage) {
+    <div class="empty-state">
+      <h2>Impossible de transformer ce devis</h2>
+      <p>{{ errorMessage }}</p>
+      <a class="btn btn--ghost" routerLink="/factures">
+        Retour aux factures
+      </a>
+    </div>
+  } @else if (quote) {
+    <header class="page-header transformation-header">
+      <div>
+        <h1>Transformer en facture</h1>
+        <p>Depuis le devis accepté</p>
+      </div>
+
+      <a class="btn btn--ghost" [routerLink]="['/clients', quote.client.id]">
+        ← Retour au devis
+      </a>
+    </header>
+
+    <div class="auto-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M12 8v5M12 16h.01"></path>
+      </svg>
+
+      <p>
+        Ce devis a été <strong>accepté par le client</strong>. Le client, les
+        lignes, quantités, prix, TVA et conditions ont été repris
+        automatiquement — il ne reste plus qu’à confirmer.
+      </p>
+    </div>
+
+    <form [formGroup]="invoiceForm" (ngSubmit)="save('sent')">
+      <div class="transformation-grid">
+        <section class="card quote-summary">
+          <header class="card__header">
+            <h3>Récapitulatif du devis</h3>
+
+            <span class="linked-chip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 15l6-6M9 9h6v6"></path>
+              </svg>
+              {{ quote.reference }}
+            </span>
+          </header>
+
+          <div class="card__body">
+            <div class="quote-client">
+              <span class="client-avatar">
+                {{ clientInitials(quote.client.name) }}
+              </span>
+
+              <div>
+                <h2>{{ quote.client.name }}</h2>
+
+                <p>
+                  {{ quote.client.address }}
+                  @if (quote.client.postalCode || quote.client.city) {
+                    , {{ quote.client.postalCode }} {{ quote.client.city }}
+                  }
+                  @if (quote.client.email) {
+                    · {{ quote.client.email }}
+                  }
+                </p>
+              </div>
+
+              <span class="stamp stamp--accepted accepted-stamp">
+                @if (quote.acceptedAt) {
+                  Accepté le {{ formatDate(quote.acceptedAt) }}
+                } @else {
+                  Accepté
+                }
+            </span>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="invoice-lines">
+                <thead>
+                <tr>
+                  <th>Désignation</th>
+                  <th class="align-right">Qté</th>
+                  <th class="align-right">Prix unit.</th>
+                  <th class="align-right">TVA</th>
+                  <th class="align-right">Total HT</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                  @for (line of quote.lines; track $index) {
+                    <tr>
+                      <td>{{ line.description }}</td>
+                      <td class="amount">{{ line.quantity }}</td>
+                      <td class="amount">
+                        {{ formatAmount(line.unitPrice) }}
+                      </td>
+                      <td class="amount">{{ line.vatRate }} %</td>
+                      <td class="amount">
+                        {{ formatAmount(line.quantity * line.unitPrice) }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="quote-totals">
+              <div>
+                <span>Total HT</span>
+                <span>{{ formatAmount(quote.totalHt) }}</span>
+              </div>
+
+              <div>
+                <span>TVA</span>
+                <span>{{ formatAmount(quote.totalTax) }}</span>
+              </div>
+
+              <div class="quote-totals__grand">
+                <span>Total TTC</span>
+                <strong>{{ formatAmount(quote.totalTtc) }}</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside>
+          <section class="card invoice-details">
+            <header class="card__header">
+              <h3>Nouvelle facture</h3>
+            </header>
+
+            <div class="card__body">
+              <div class="form-field">
+                <label for="reference">Numéro de facture</label>
+                <input
+                  id="reference"
+                  type="text"
+                  value="Attribué à l’enregistrement"
+                  disabled
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="issuedAt">Date d’émission</label>
+                <input
+                  id="issuedAt"
+                  type="date"
+                  formControlName="issuedAt"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="dueAt">Date d’échéance</label>
+                <input
+                  id="dueAt"
+                  type="date"
+                  formControlName="dueAt"
+                />
+              </div>
+
+              <div class="form-field form-field--last">
+                <label for="paymentTerms">Conditions de paiement</label>
+                <textarea
+                  id="paymentTerms"
+                  rows="4"
+                  formControlName="paymentTerms"
+                ></textarea>
+              </div>
+            </div>
+          </section>
+
+          <section class="card invoice-submit">
+            <div class="card__body">
+              <button
+                type="submit"
+                class="btn btn--primary full-width"
+                [disabled]="saving"
+              >
+                {{ saving ? 'Création…' : 'Créer la facture →' }}
+              </button>
+
+              <button
+                type="button"
+                class="btn btn--ghost full-width"
+                [disabled]="saving"
+                (click)="save('draft')"
+              >
+                Enregistrer comme brouillon
+              </button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </form>
+  }
+</section>

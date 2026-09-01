@@ -32,6 +32,8 @@ export class Clients implements OnInit {
     address: [''],
     postalCode: [''],
     city: [''],
+    siret: [''],
+    vatNumber: [''],
   });
 
   get filteredClients(): Client[] {
@@ -53,6 +55,9 @@ export class Clients implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.clientForm.controls.type.valueChanges.subscribe(() => {
+      this.updateBusinessValidators();
+    });
   }
 
   load(): void {
@@ -82,8 +87,11 @@ export class Clients implements OnInit {
       address: '',
       postalCode: '',
       city: '',
+      siret: '',
+      vatNumber: '',
     });
     this.showModal = true;
+    this.updateBusinessValidators();
   }
 
   openEdit(client: Client): void {
@@ -97,8 +105,11 @@ export class Clients implements OnInit {
       address: client.address ?? '',
       postalCode: client.postalCode ?? '',
       city: client.city ?? '',
+      siret: client.siret ?? '',
+      vatNumber: client.vatNumber ?? '',
     });
     this.showModal = true;
+    this.updateBusinessValidators();
   }
 
   closeModal(): void {
@@ -162,5 +173,23 @@ export class Clients implements OnInit {
 
   typeLabel(type: ClientType): string {
     return type === 'business' ? 'Professionnel' : 'Particulier';
+  }
+
+  updateBusinessValidators(): void {
+    const isBusiness = this.clientForm.controls.type.value === 'business';
+    const siretControl = this.clientForm.controls.siret;
+
+    if (isBusiness) {
+      siretControl.setValidators([
+        Validators.required,
+        Validators.pattern(/^\d{14}$/),
+      ]);
+    } else {
+      siretControl.clearValidators();
+      siretControl.setValue('');
+      this.clientForm.controls.vatNumber.setValue('');
+    }
+
+    siretControl.updateValueAndValidity();
   }
 }

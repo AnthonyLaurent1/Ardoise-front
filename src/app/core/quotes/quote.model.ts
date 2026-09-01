@@ -28,6 +28,7 @@ export interface QuoteDetail {
   id: number;
   reference: string;
   status: string;
+  acceptedAt: string | null;
   issuedAt: string;
   validUntil: string;
   validityDays: number;
