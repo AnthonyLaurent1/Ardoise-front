@@ -198,3 +198,19 @@
     width: 100%;
   }
 }
+
+@media (max-width: 600px) {
+  .accepted-stamp {
+    width: fit-content;
+    margin-left: 54px;
+  }
+
+  .linked-chip {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .auto-note {
+    padding: 10px;
+  }
+}

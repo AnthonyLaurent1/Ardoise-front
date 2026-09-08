@@ -87,20 +87,19 @@
   color: var(--color-danger);
 }
 
+.devis-actions-cell {
+  text-align: right;
+  vertical-align: middle;
+}
+
 .devis-actions {
-  display: flex;
-  justify-content: flex-end;
+  display: inline-flex;
+  align-items: center;
   gap: 12px;
   white-space: nowrap;
+}
 
-  a {
-    color: #2563eb;
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
+.status--invoiced {
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }

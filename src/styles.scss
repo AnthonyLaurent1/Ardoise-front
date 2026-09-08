@@ -400,3 +400,101 @@ textarea:focus {
     font-size: 20px;
   }
 }
+
+html {
+  overflow-x: hidden;
+}
+
+body {
+  min-width: 320px;
+  overflow-x: hidden;
+}
+
+img,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+.main,
+.card,
+.card__body,
+.page-content {
+  min-width: 0;
+}
+
+.page-content {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .table-wrapper table {
+    min-width: 680px;
+  }
+
+  .card__header {
+    gap: 12px;
+  }
+
+  .btn {
+    min-height: 40px;
+  }
+
+  .page-header__actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .page-header__actions .btn {
+    flex: 1 1 160px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-content {
+    padding: 18px 12px 36px;
+  }
+
+  .card__header,
+  .card__body {
+    padding: 14px 12px;
+  }
+
+  h1 {
+    font-size: 20px;
+  }
+
+  .page-header {
+    gap: 12px;
+  }
+
+  .page-header__actions {
+    flex-direction: column;
+  }
+
+  .page-header__actions .btn {
+    width: 100%;
+    flex: none;
+  }
+}

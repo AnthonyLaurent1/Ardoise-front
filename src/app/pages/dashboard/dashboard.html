@@ -1,86 +1,146 @@
 <section class="page-content dashboard">
   <header class="page-header dashboard__header">
     <div>
-      <h1>Bonjour, {{ firstName }} 👋</h1>
-      <p>Voici l’activité de votre entreprise cette semaine.</p>
+      <h1>Bonjour{{ firstName ? ', ' + firstName : '' }} 👋</h1>
+      <p>Voici l’activité réelle de votre entreprise.</p>
     </div>
 
-    <a class="btn btn--primary" routerLink="/devis">+ Nouveau devis</a>
+    <a class="btn btn--primary" routerLink="/devis/nouveau">
+      + Nouveau devis
+    </a>
   </header>
 
-  <section class="kpi-grid" aria-label="Indicateurs de l'entreprise">
-    @for (kpi of kpis; track kpi.label) {
-      <article class="kpi-card">
-        <p class="kpi-card__label">{{ kpi.label }}</p>
-        <p class="kpi-card__value">{{ kpi.value }}</p>
-        <p
-          class="kpi-card__detail"
-          [class.kpi-card__detail--danger]="kpi.tone === 'danger'"
-        >
-          {{ kpi.detail }}
-        </p>
-      </article>
-    }
-  </section>
+  @if (loading) {
+    <div class="dashboard-state">
+      Chargement du dashboard…
+    </div>
+  } @else if (errorMessage) {
+    <div class="dashboard-state dashboard-state--error">
+      <p>{{ errorMessage }}</p>
 
-  <section class="dashboard-grid">
-    <article class="card revenue-card">
-      <header class="card__header">
-        <h3>Chiffre d’affaires mensuel</h3>
-        <span class="period-badge">6 derniers mois</span>
-      </header>
+      <button
+        class="btn btn--ghost"
+        type="button"
+        (click)="loadDashboard()"
+      >
+        Réessayer
+      </button>
+    </div>
+  } @else {
+    <section class="kpi-grid" aria-label="Indicateurs de l'entreprise">
+      @for (kpi of kpis; track kpi.label) {
+        <article class="kpi-card">
+          <p class="kpi-card__label">{{ kpi.label }}</p>
+          <p class="kpi-card__value">{{ kpi.value }}</p>
 
-      <div class="card__body">
-        <div class="chart" aria-label="Évolution du chiffre d'affaires">
-          @for (month of monthlyRevenue; track month.label) {
-            <div class="chart__column">
-              <div
-                class="chart__bar"
-                [class.chart__bar--current]="month.current"
-                [style.height.px]="month.value"
-              ></div>
-              <span
-                class="chart__label"
-                [class.chart__label--current]="month.current"
+          <p
+            class="kpi-card__detail"
+            [class.kpi-card__detail--success]="kpi.tone === 'success'"
+            [class.kpi-card__detail--danger]="kpi.tone === 'danger'"
+          >
+            {{ kpi.detail }}
+          </p>
+        </article>
+      }
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="card revenue-card">
+        <header class="card__header">
+          <h3>Chiffre d’affaires mensuel</h3>
+          <span class="period-badge">
+            {{ refreshing ? 'Mise à jour…' : '6 derniers mois' }}
+          </span>
+        </header>
+
+        <div class="card__body">
+          <div
+            class="chart"
+            aria-label="Évolution du chiffre d'affaires"
+          >
+            @for (month of monthlyRevenue; track month.month) {
+              <button
+                type="button"
+                class="chart__column"
+                [class.chart__column--selected]="month.current"
+                [attr.aria-pressed]="month.current"
+                [attr.aria-label]="
+                 'Afficher les données de ' +
+                 monthLabel(month.month) +
+                 ', ' + formatCurrency(month.amount)"
+                [disabled]="refreshing"
+                (click)="selectMonth(month.month)"
               >
-                {{ month.label }}
-              </span>
-            </div>
+                <span
+                  class="chart__bar"
+                  [class.chart__bar--current]="month.current"
+                  [style.height.px]="barHeight(month.amount)"
+                  [title]="formatCurrency(month.amount)"
+                ></span>
+                <span class="chart__amount">
+                  {{ formatCurrency(month.amount) }}
+                </span>
+                <span
+                  class="chart__label"
+                  [class.chart__label--current]="month.current"
+                >
+                  {{ monthLabel(month.month) }}
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+      </article>
+
+      <article class="card activity-card">
+        <header class="card__header">
+          <h3>Activité — {{ selectedMonthLabel }}</h3>
+        </header>
+
+        <div class="card__body">
+          @if (activities.length === 0) {
+            <p class="activity-empty">
+              Aucune activité pour le moment.
+            </p>
+          } @else {
+            <ul class="activity-list">
+              @for (activity of activities; track $index) {
+                <li class="activity-list__item">
+                  <span
+                    class="activity-list__dot"
+                    [class.activity-list__dot--blue]="
+                      activity.color === 'blue'
+                    "
+                    [class.activity-list__dot--green]="
+                      activity.color === 'green'
+                    "
+                    [class.activity-list__dot--gold]="
+                      activity.color === 'gold'
+                    "
+                  ></span>
+
+                  <div>
+                    <p class="activity-list__text">
+                      @if (activity.reference) {
+                        <strong class="reference">
+                          {{ activity.reference }}
+                        </strong>
+                        —
+                      }
+
+                      {{ activity.text }}
+                    </p>
+
+                    <p class="activity-list__meta">
+                      {{ activity.meta }}
+                    </p>
+                  </div>
+                </li>
+              }
+            </ul>
           }
         </div>
-      </div>
-    </article>
-
-    <article class="card activity-card">
-      <header class="card__header">
-        <h3>Activité récente</h3>
-      </header>
-
-      <div class="card__body">
-        <ul class="activity-list">
-          @for (activity of activities; track activity.meta) {
-            <li class="activity-list__item">
-              <span
-                class="activity-list__dot"
-                [class.activity-list__dot--blue]="activity.color === 'blue'"
-                [class.activity-list__dot--green]="activity.color === 'green'"
-                [class.activity-list__dot--gold]="activity.color === 'gold'"
-              ></span>
-
-              <div>
-                <p class="activity-list__text">
-                  @if (activity.reference) {
-                    <strong class="reference">{{ activity.reference }}</strong>
-                    —
-                  }
-                  {{ activity.text }}
-                </p>
-                <p class="activity-list__meta">{{ activity.meta }}</p>
-              </div>
-            </li>
-          }
-        </ul>
-      </div>
-    </article>
-  </section>
+      </article>
+    </section>
+  }
 </section>

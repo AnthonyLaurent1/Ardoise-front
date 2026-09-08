@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ElementRef, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {QuoteDetail, QuoteLinePayload} from '../../core/quotes/quote.model';
 import {QuoteService} from '../../core/quotes/quote.service';
 import {AuthService} from '../../core/auth/auth.service';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
 
 interface QuotePreviewData {
   reference?: string;
@@ -44,6 +46,11 @@ export class QuotePreview implements OnInit {
   loading = true;
   errorMessage = '';
   quoteId: number | null = null;
+
+  @ViewChild('quoteDocument')
+  quoteDocument?: ElementRef<HTMLElement>;
+
+  downloadingPdf = false;
 
   get companyInitials(): string {
     const name = this.preview?.company?.name ?? 'A';
@@ -141,6 +148,62 @@ export class QuotePreview implements OnInit {
       return JSON.parse(rawPreview) as QuotePreviewData;
     } catch {
       return null;
+    }
+  }
+
+  async downloadPdf(): Promise<void> {
+    if (!this.quoteDocument || this.downloadingPdf) {
+      return;
+    }
+
+    this.downloadingPdf = true;
+
+    const documentElement = this.quoteDocument.nativeElement;
+    documentElement.classList.add('pdf-exporting');
+
+    try {
+      const canvas = await html2canvas(documentElement, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+      });
+
+      const image = canvas.toDataURL('image/png');
+
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imageHeight = (canvas.height * pageWidth) / canvas.width;
+
+      let remainingHeight = imageHeight;
+      let positionY = 0;
+
+      pdf.addImage(image, 'PNG', 0, positionY, pageWidth, imageHeight);
+      remainingHeight -= pageHeight;
+
+      while (remainingHeight > 0) {
+        positionY -= pageHeight;
+
+        pdf.addPage();
+        pdf.addImage(image, 'PNG', 0, positionY, pageWidth, imageHeight);
+
+        remainingHeight -= pageHeight;
+      }
+
+      const reference = (this.preview?.reference ?? 'devis').replace(
+        /[^a-zA-Z0-9-_]/g,
+        '-',
+      );
+
+      pdf.save(`${reference}.pdf`);
+    } finally {
+      documentElement.classList.remove('pdf-exporting');
+      this.downloadingPdf = false;
     }
   }
 }

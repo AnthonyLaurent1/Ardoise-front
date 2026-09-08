@@ -35,6 +35,7 @@ export class Devis {
       sent: 'Envoyé',
       accepted: 'Accepté',
       expired: 'Expiré',
+      invoiced: 'Facturé',
     }[status];
   }
 

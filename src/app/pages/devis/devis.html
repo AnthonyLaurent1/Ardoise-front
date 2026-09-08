@@ -53,20 +53,23 @@
                     [class.status--sent]="quote.status === 'sent'"
                     [class.status--accepted]="quote.status === 'accepted'"
                     [class.status--expired]="quote.status === 'expired'"
+                    [class.status--invoiced]="quote.status === 'invoiced'"
                   >
                     {{ statusLabel(quote.status) }}
                   </span>
                 </td>
-                <td class="devis-actions">
-                  <a [routerLink]="['/devis', quote.id, 'previsualisation']">
-                    Prévisualiser
-                  </a>
-
-                  @if (quote.status === 'draft') {
-                    <a [routerLink]="['/devis', quote.id, 'modifier']">
-                      Modifier
+                <td class="devis-actions-cell">
+                  <div class="devis-actions">
+                    <a [routerLink]="['/devis', quote.id, 'previsualisation']">
+                      Prévisualiser
                     </a>
-                  }
+
+                    @if (quote.status === 'draft') {
+                      <a [routerLink]="['/devis', quote.id, 'modifier']">
+                        Modifier
+                      </a>
+                    }
+                  </div>
                 </td>
               </tr>
             }

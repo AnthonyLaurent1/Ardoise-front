@@ -7,6 +7,7 @@ type DocumentStatus =
   | 'draft'
   | 'accepted'
   | 'sent'
+  | 'invoiced'
   | 'expired'
   | 'paid'
   | 'late';
@@ -52,6 +53,7 @@ export class ClientDetail implements OnInit {
       sent: 'Envoyé',
       accepted: 'Accepté',
       expired: 'Expiré',
+      invoiced: 'Facturé',
     }[status] ?? status;
   }
 

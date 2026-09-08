@@ -57,26 +57,29 @@
 }
 
 .client-name strong,
-.client-name span {
+.client-name > div > span {
   display: block;
 }
 
-.client-name span:not(.avatar) {
+.client-name > div > span {
   margin-top: 2px;
   color: var(--color-muted);
   font-size: 11px;
 }
 
-.avatar {
+.client-name .avatar {
   display: inline-grid;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
   place-items: center;
+  border: 1px solid var(--color-line);
   border-radius: 50%;
   background: var(--color-paper-alt);
   color: var(--color-ink-soft);
-  font-size: 11px;
-  font-weight: 700;
+  font-family: var(--font-serif), serif;
+  font-size: 12px;
+  line-height: 1;
 }
 
 .type-badge {
@@ -225,5 +228,46 @@
   .fields-two,
   .fields-two--address {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .clients-toolbar {
+    width: 100%;
+  }
+
+  .filters {
+    width: 100%;
+    padding-bottom: 4px;
+    overflow-x: auto;
+  }
+
+  .filters .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .modal-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .modal {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 20px 16px;
+    overflow-y: auto;
+  }
+
+  .modal__header {
+    margin-bottom: 18px;
+  }
+
+  .modal__footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal__footer .btn {
+    width: 100%;
   }
 }

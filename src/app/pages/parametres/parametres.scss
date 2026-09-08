@@ -110,3 +110,14 @@ button:disabled {
     width: 100%;
   }
 }
+
+@media (max-width: 600px) {
+  .logo-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .settings-column {
+    gap: 14px;
+  }
+}

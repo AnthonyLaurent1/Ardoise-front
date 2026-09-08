@@ -36,7 +36,7 @@
       </div>
     </header>
 
-    <article class="doc-page">
+    <article #quoteDocument class="doc-page">
       <div class="doc-stamp-corner">
         <span class="stamp">Brouillon</span>
       </div>
@@ -147,8 +147,13 @@
     </article>
 
     <div class="doc-actions">
-      <button type="button" class="btn btn--ghost">
-        Télécharger le PDF
+      <button
+        type="button"
+        class="btn btn--ghost"
+        [disabled]="downloadingPdf"
+        (click)="downloadPdf()"
+      >
+        {{ downloadingPdf ? 'Génération…' : 'Télécharger le PDF' }}
       </button>
 
       <button type="button" class="btn btn--primary">

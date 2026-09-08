@@ -41,6 +41,7 @@ export class QuoteForm implements OnInit {
   saving = false;
   errorMessage = '';
   editingId: number | null = null;
+  preselectedClientId: number | null = null;
 
   private readonly formDraftStorageKey = 'ardoise_quote_form_draft';
 
@@ -96,6 +97,18 @@ export class QuoteForm implements OnInit {
 
     if (Number.isFinite(routeId) && routeId > 0) {
       this.editingId = routeId;
+    }
+
+    const queryClientId = Number(
+      this.route.snapshot.queryParamMap.get('clientId'),
+    );
+
+    if (
+      this.editingId === null &&
+      Number.isInteger(queryClientId) &&
+      queryClientId > 0
+    ) {
+      this.preselectedClientId = queryClientId;
     }
 
     this.loadClients();
@@ -239,7 +252,17 @@ export class QuoteForm implements OnInit {
           this.loadQuote(this.editingId);
           return;
         }
+
         this.restoreUnsavedDraft();
+
+        if (
+          this.preselectedClientId !== null &&
+          this.clients.some((client) => client.id === this.preselectedClientId)
+        ) {
+          this.quoteForm.patchValue({
+            clientId: this.preselectedClientId,
+          });
+        }
       },
       error: () => {
         this.loading = false;

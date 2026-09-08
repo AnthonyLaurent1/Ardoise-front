@@ -153,4 +153,14 @@
   .quote-pick__action {
     grid-column: 2;
   }
+
+  .choice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .choice-card {
+    padding: 22px 18px;
+  }
 }
+
+

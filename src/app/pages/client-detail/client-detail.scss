@@ -200,3 +200,29 @@
     margin-bottom: 10px;
   }
 }
+
+@media (max-width: 620px) {
+  .tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .tabs .tab {
+    flex: 0 0 auto;
+    margin-right: 14px;
+    white-space: nowrap;
+  }
+
+  .detail-header__actions {
+    flex-direction: column;
+  }
+
+  .detail-header__actions .btn {
+    width: 100%;
+    flex: none;
+  }
+
+  .client-summary {
+    align-items: flex-start;
+  }
+}

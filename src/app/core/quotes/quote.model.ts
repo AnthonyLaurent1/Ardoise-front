@@ -1,7 +1,7 @@
 export interface Quote {
   id: number;
   reference: string;
-  status: 'draft' | 'sent' | 'accepted' | 'expired';
+  status: 'draft' | 'sent' | 'accepted' | 'expired' | 'invoiced';
   clientName: string;
   issuedAt: string;
   validUntil: string;

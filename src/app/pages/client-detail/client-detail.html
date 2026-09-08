@@ -15,7 +15,13 @@
 
       <div class="detail-header__actions">
         <a class="btn btn--ghost" routerLink="/clients">Modifier</a>
-        <a class="btn btn--primary" routerLink="/devis/nouveau">+ Créer un devis</a>
+        <a
+          class="btn btn--primary"
+          [routerLink]="['/devis/nouveau']"
+          [queryParams]="{ clientId: client.id }"
+        >
+          + Créer un devis
+        </a>
       </div>
     </header>
 
