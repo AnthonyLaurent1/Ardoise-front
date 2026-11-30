@@ -1,47 +1,11 @@
-<div class="app-shell">
-  <header class="mobile-header">
-    <a
-      class="mobile-brand"
-      routerLink="/dashboard"
-      (click)="closeMenu()"
-    >
-      <span class="mobile-brand__mark">A</span>
-      <span>Ardoise</span>
+<div class="w-app">
+  <app-sidebar />
+  <header class="w-top">
+    <a class="w-brand w-mobile-brand" routerLink="/dashboard">
+      <span class="w-mark"><app-icon name="layers" /></span>Ardoise
     </a>
-
-    <button
-      class="burger"
-      type="button"
-      aria-label="Ouvrir le menu"
-      aria-controls="mobile-navigation"
-      [attr.aria-expanded]="menuOpen"
-      [class.burger--open]="menuOpen"
-      (click)="toggleMenu()"
-    >
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
+    <div class="w-context"><span>{{ companyName }}</span><app-icon name="chevron" /><strong>{{ sectionName }}</strong></div>
+    <a class="w-button w-primary" routerLink="/documents/nouveau"><app-icon name="plus" />Créer</a>
   </header>
-
-  <button
-    class="menu-backdrop"
-    type="button"
-    aria-label="Fermer le menu"
-    [class.menu-backdrop--visible]="menuOpen"
-    (click)="closeMenu()"
-  ></button>
-
-  <div
-    id="mobile-navigation"
-    class="sidebar-slot"
-    [class.sidebar-slot--open]="menuOpen"
-    (click)="closeAfterNavigation($event)"
-  >
-    <app-sidebar />
-  </div>
-
-  <main class="main">
-    <router-outlet />
-  </main>
+  <main class="w-main" id="main-content"><router-outlet /></main>
 </div>

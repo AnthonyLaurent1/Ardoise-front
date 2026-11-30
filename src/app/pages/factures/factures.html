@@ -1,108 +1,83 @@
-<section class="page-content">
-  <header class="page-header">
-    <div>
-      <h1>Factures</h1>
-      <p>{{ invoices.length }} facture{{ invoices.length > 1 ? 's' : '' }}.</p>
-    </div>
-
-    <a class="btn btn--primary" routerLink="/factures/nouvelle">
-      + Nouvelle facture
-    </a>
+<section class="w-route" aria-label="Documents">
+  <header class="w-page-heading">
+    <div><h1>Documents</h1><p>Retrouve un devis ou une facture et accède à ses actions.</p></div>
   </header>
-
-  <div class="invoices-toolbar">
-    <input
-      type="search"
-      placeholder="Rechercher une facture ou un client…"
-      [value]="search"
-      (input)="search = $any($event.target).value"
-    />
-
-    <select
-      [value]="selectedStatus"
-      (change)="selectedStatus = $any($event.target).value"
-    >
-      <option value="all">Tous les statuts</option>
-      <option value="draft">Brouillon</option>
-      <option value="sent">Envoyée</option>
-      <option value="paid">Payée</option>
-      <option value="late">En retard</option>
-    </select>
-
-    <select
-      [value]="selectedClient"
-      (change)="selectedClient = $any($event.target).value"
-    >
-      <option value="all">Tous les clients</option>
-
-      @for (clientName of clientNames; track clientName) {
-        <option [value]="clientName">{{ clientName }}</option>
+  @if (errorMessage) { <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p> }
+  <div class="w-document-workspace" [class.w-detail-open]="detailOpen">
+    <section class="w-panel w-document-list" aria-label="Liste des factures">
+      <div class="w-list-controls">
+        <nav class="w-toggle" aria-label="Type de document">
+          <a routerLink="/devis">Devis</a>
+          <a routerLink="/factures" aria-current="page">Factures</a>
+        </nav>
+        <label class="w-search"><app-icon name="search" />
+          <input type="search" aria-label="Rechercher une facture" placeholder="Référence ou client"
+                 [value]="search" (input)="search = $any($event.target).value; detailOpen = false" />
+        </label>
+      </div>
+      <details class="w-filter">
+        <summary>Filtres</summary>
+        <div class="w-filter-selects">
+          <select aria-label="Statut de la facture" [value]="selectedStatus" (change)="selectedStatus = $any($event.target).value">
+            <option value="all">Tous les statuts</option><option value="draft">Brouillon</option><option value="sent">Envoyée</option>
+            <option value="paid">Payée</option><option value="late">En retard</option>
+          </select>
+          <select aria-label="Client de la facture" [value]="selectedClient" (change)="selectedClient = $any($event.target).value">
+            <option value="all">Tous les clients</option>
+            @for (clientName of clientNames; track clientName) { <option [value]="clientName">{{ clientName }}</option> }
+          </select>
+        </div>
+      </details>
+      @if (loading) { <p class="w-empty" role="status">Chargement des factures…</p> }
+      @for (document of filteredInvoices; track document.id) {
+        <button class="w-doc-row" type="button" [class.is-selected]="selectedInvoice?.id === document.id"
+          [attr.aria-pressed]="selectedInvoice?.id === document.id"
+          (click)="openInvoice(document.id)">
+          <span><strong>{{ document.reference }}</strong><small>{{ document.clientName }}</small></span>
+          <span class="w-record-value">
+            <strong>{{ formatAmount(document.totalTtc) }}</strong><br>
+            <span class="w-pill" [class.w-alert]="document.status === 'late'"
+                  [class.w-confirmed]="document.status === 'paid'">
+              {{ statusLabel(document.status) }}
+            </span>
+          </span>
+        </button>
+      } @empty {
+        @if (!loading && !errorMessage) { <p class="w-empty">Aucun résultat.</p> }
       }
-    </select>
+    </section>
+
+    <section class="w-panel w-inspector" aria-label="Détail de la facture">
+      <button class="w-quiet w-compact-back" type="button" (click)="detailOpen = false"><app-icon name="back" />Retour aux documents</button>
+      @if (selectedInvoice; as document) {
+        <div class="w-panel-heading">
+          <h2>{{ document.reference }}</h2>
+          <span class="w-pill" [class.w-alert]="document.status === 'late'"
+                [class.w-confirmed]="document.status === 'paid'">
+            {{ statusLabel(document.status) }}
+          </span>
+        </div>
+        <p>{{ document.clientName }}</p>
+        <p class="w-document-total">{{ formatAmount(document.totalTtc) }}</p>
+        <dl class="w-definition">
+          <dt>Émise le</dt><dd>{{ formatDate(document.issuedAt) }}</dd>
+          <dt>Échéance</dt><dd>{{ formatDate(document.dueAt) }}</dd>
+          @if (document.quoteReference) { <dt>Devis d’origine</dt><dd>{{ document.quoteReference }}</dd> }
+          @if (document.operationType) {
+            <dt>Nature des opérations</dt><dd>{{ operationLabels[document.operationType] }}</dd>
+          }
+          @if (document.customerSiren) { <dt>SIREN du client</dt><dd>{{ document.customerSiren }}</dd> }
+          @if (document.deliveryAddress) {
+            <dt>Adresse de livraison</dt><dd class="invoice-delivery-address">{{ document.deliveryAddress }}</dd>
+          }
+        </dl>
+        @if (document.vatOnDebits) {
+          <p>Option pour le paiement de la taxe d’après les débits</p>
+        }
+        <div class="w-actions"><a class="w-button w-secondary" routerLink="/factures/nouvelle">Nouvelle facture</a></div>
+      } @else {
+        <p>Sélectionne un document.</p>
+      }
+    </section>
   </div>
-
-  @if (errorMessage) {
-    <p class="feedback">{{ errorMessage }}</p>
-  }
-
-  <article class="card invoices-card">
-    @if (loading) {
-      <p class="empty-state">Chargement des factures…</p>
-    } @else if (!filteredInvoices.length) {
-      <div class="empty-state">
-        <h3>Aucune facture trouvée</h3>
-        <p>Modifie tes critères de recherche ou crée une nouvelle facture.</p>
-      </div>
-    } @else {
-      <div class="table-wrapper">
-        <table class="invoices-table">
-          <thead>
-          <tr>
-            <th>Référence</th>
-            <th>Client</th>
-            <th>Date</th>
-            <th class="align-right">Montant TTC</th>
-            <th>Statut</th>
-            <th></th>
-          </tr>
-          </thead>
-
-          <tbody>
-            @for (invoice of filteredInvoices; track invoice.id) {
-              <tr>
-                <td class="reference">{{ invoice.reference }}</td>
-
-                <td>
-                  <div class="client-cell">
-                    <span class="client-avatar">
-                      {{ initials(invoice.clientName) }}
-                    </span>
-                    {{ invoice.clientName }}
-                  </div>
-                </td>
-
-                <td>{{ formatDate(invoice.issuedAt) }}</td>
-
-                <td class="amount">
-                  {{ formatAmount(invoice.totalTtc) }}
-                </td>
-
-                <td>
-                  <span [class]="'stamp ' + stampClass(invoice.status)">
-                    {{ statusLabel(invoice.status) }}
-                  </span>
-                </td>
-
-                <td>
-                  <button type="button" class="pdf-link">
-                    PDF ↓
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  </article>
 </section>

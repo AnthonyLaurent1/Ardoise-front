@@ -1,77 +1,17 @@
-<main class="login-page">
-  <section class="login-hero" aria-label="Présentation Ardoise">
-    <div class="login-hero__top">
-      <span class="brand-mark">A</span>
-      <div class="brand-name">Ardoise</div>
-      <div class="brand-tagline">Devis &amp; factures pour indépendants</div>
-    </div>
-
-    <div class="login-hero__middle">
-      <blockquote>
-        « Chaque devis envoyé, chaque facture payée — tenez votre ardoise à
-        jour, sans y penser. »
-      </blockquote>
-    </div>
-
-    <p class="login-hero__attrib">
-      Utilisé par des artisans, consultants &amp; créateurs indépendants
-    </p>
-
-    <div class="stamp-background" aria-hidden="true">
-      <span>Ardoise · depuis 2026</span>
-    </div>
-  </section>
-
-  <section class="login-panel" aria-label="Connexion">
-    <form class="login-form" [formGroup]="loginForm" (ngSubmit)="submit()">
-      <div class="login-form__header">
-        <h1>Connexion</h1>
-        <p>Accédez à votre espace entreprise.</p>
-      </div>
-
-      @if (errorMessage) {
-        <p class="form-error" role="alert">{{ errorMessage }}</p>
-      }
-
-      <div class="form-field">
-        <label for="email">Adresse email</label>
-        <input
-          id="email"
-          type="email"
-          autocomplete="email"
-          formControlName="email"
-          placeholder="vous@entreprise.fr"
-        />
-      </div>
-
-      <div class="form-field">
-        <label for="password">Mot de passe</label>
-        <input
-          id="password"
-          type="password"
-          autocomplete="current-password"
-          formControlName="password"
-          placeholder="••••••••••"
-        />
-      </div>
-
-      <div class="login-form__meta">
-        <span></span>
-        <a href="#">Mot de passe oublié ?</a>
-      </div>
-
-      <button
-        class="btn btn--primary login-form__submit"
-        type="submit"
-        [disabled]="loading"
-      >
-        {{ loading ? 'Connexion…' : 'Se connecter' }}
-      </button>
-
-      <p class="login-form__footer">
-        Pas encore de compte ?
-        <a routerLink="/inscription">Créer mon entreprise</a>
-      </p>
-    </form>
-  </section>
-</main>
+<div class="w-app w-public">
+  <main class="w-main">
+    <section class="w-route" aria-label="Connexion">
+      <form class="w-auth" [formGroup]="loginForm" (ngSubmit)="submit()">
+        <div class="w-auth-brand"><span class="w-mark"><app-icon name="layers" /></span>Ardoise</div>
+        <h1>Connecte-toi</h1>
+        @if (errorMessage) { <p class="w-feedback w-feedback--error w-auth-error" role="alert">{{ errorMessage }}</p> }
+        <div class="w-fields">
+          <label class="w-wide">Email<input id="email" type="email" autocomplete="email" formControlName="email" /></label>
+          <label class="w-wide">Mot de passe<input id="password" type="password" autocomplete="current-password" formControlName="password" /></label>
+        </div>
+        <button class="w-button w-primary" type="submit" [disabled]="loading">{{ loading ? 'Connexion…' : 'Se connecter' }}</button>
+        <a class="w-quiet" routerLink="/inscription">Créer mon compte</a>
+      </form>
+    </section>
+  </main>
+</div>

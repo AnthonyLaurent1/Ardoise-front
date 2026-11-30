@@ -1,57 +1,49 @@
-import {Component, inject} from '@angular/core';
-import {Router, RouterLink, RouterLinkActive} from '@angular/router';
-import {AuthService} from '../../core/auth/auth.service';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { Icon } from '../icon/icon';
 
 type SidebarItem = {
   label: string;
   route: string;
-  icon: 'dashboard' | 'clients' | 'devis' | 'factures' | 'settings';
+  section: string;
+  icon: 'dashboard' | 'documents' | 'users' | 'settings';
 };
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, Icon],
   templateUrl: './sidebar.html',
-  styleUrl: './sidebar.scss',
+  host: { class: 'w-rail' },
 })
 export class Sidebar {
-  private readonly authService = inject(AuthService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  loggingOut = false;
-
   readonly items: SidebarItem[] = [
-    { label: 'Dashboard', route: '/dashboard', icon: 'dashboard' },
-    { label: 'Clients', route: '/clients', icon: 'clients' },
-    { label: 'Devis', route: '/devis', icon: 'devis' },
-    { label: 'Factures', route: '/factures', icon: 'factures' },
-    { label: 'Paramètres', route: '/parametres', icon: 'settings' },
+    { label: 'Aujourd’hui', route: '/dashboard', section: 'dashboard', icon: 'dashboard' },
+    { label: 'Documents', route: '/devis', section: 'documents', icon: 'documents' },
+    { label: 'Clients', route: '/clients', section: 'clients', icon: 'users' },
+    { label: 'Entreprise', route: '/parametres', section: 'parametres', icon: 'settings' },
   ];
 
-  logout(): void {
-    if (this.loggingOut) {
-      return;
-    }
-
-    this.loggingOut = true;
-
-    this.authService.logout().subscribe({
-      next: () => this.router.navigateByUrl('/connexion'),
-      error: () => this.router.navigateByUrl('/connexion'),
-    });
+  isActive(item: SidebarItem): boolean {
+    const segment = this.router.url.split(/[/?]/)[1];
+    return item.section === 'documents'
+      ? ['devis', 'factures', 'documents'].includes(segment)
+      : item.section === segment;
   }
 
   get companyName(): string {
-    return this.authService.currentSession?.company.name ?? 'Mon entreprise';
+    return this.auth.currentSession?.company.name ?? 'Mon entreprise';
+  }
+
+  get initials(): string {
+    return this.companyName.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
   }
 
   get fullName(): string {
-    const user = this.authService.currentSession?.user;
-
-    if (!user) {
-      return '';
-    }
-
-    return `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email;
+    const user = this.auth.currentSession?.user;
+    return user ? [user.firstName, user.lastName].join(' ').trim() || user.email : '';
   }
 }

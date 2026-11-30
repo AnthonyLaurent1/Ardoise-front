@@ -1,23 +1,12 @@
-<main class="verification-page">
-  <section class="verification-card">
-    <span class="verification-icon">✉</span>
-
-    <p class="eyebrow">Dernière étape</p>
-    <h1>Vérifiez vos emails</h1>
-
-    <p>
-      Nous avons envoyé un lien de confirmation
-      @if (email) {
-        à <strong>{{ email }}</strong>
-      }.
-    </p>
-
-    <p>
-      Cliquez sur ce lien pour activer votre compte et accéder à Ardoise.
-    </p>
-
-    <a class="btn btn--ghost" routerLink="/connexion">
-      Retour à la connexion
-    </a>
-  </section>
-</main>
+<div class="w-app w-public">
+  <main class="w-main">
+    <section class="w-route" aria-label="Confirmation de l’email">
+      <article class="w-auth">
+        <span class="w-symbol w-confirmed"><app-icon name="mail" /></span>
+        <h1>Vérifie tes emails</h1>
+        <p>Ouvre le lien de confirmation que nous t’avons envoyé @if (email) { à <strong>{{ email }}</strong> } pour activer ton compte.</p>
+        <a class="w-button w-primary" routerLink="/connexion">Retour à la connexion</a>
+      </article>
+    </section>
+  </main>
+</div>

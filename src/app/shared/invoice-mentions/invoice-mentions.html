@@ -1,0 +1,36 @@
+<div class="w-fields" [formGroup]="form()">
+  <label class="w-wide">Nature des opérations
+    <select formControlName="operationType" required aria-describedby="invoice-operation-error">
+      <option value="">Choisir une catégorie</option>
+      <option value="goods">{{ operationLabels.goods }}</option>
+      <option value="services">{{ operationLabels.services }}</option>
+      <option value="mixed">{{ operationLabels.mixed }}</option>
+    </select>
+    <small id="invoice-operation-error">
+      @if (form().controls.operationType.touched && form().controls.operationType.invalid) {
+        Choisis la nature des opérations.
+      }
+    </small>
+  </label>
+  @if (form().controls.operationType.value === 'goods' || form().controls.operationType.value === 'mixed') {
+    <label class="w-wide">Adresse de livraison des biens
+      <textarea rows="3" formControlName="deliveryAddress" autocomplete="off"
+        aria-describedby="invoice-delivery-help"></textarea>
+      <small id="invoice-delivery-help">À renseigner si elle diffère de l’adresse du client.</small>
+    </label>
+  }
+</div>
+@if (client(); as customer) {
+  @if (customer.type === 'business') {
+    @if (customerSiren(customer); as siren) {
+      <dl class="w-definition"><dt>SIREN du client</dt><dd>{{ siren }}</dd></dl>
+    } @else {
+      <p class="w-feedback w-feedback--error">
+        <a [routerLink]="['/clients', customer.id]">Renseigne le SIRET dans la fiche client</a> pour obtenir son SIREN.
+      </p>
+    }
+  }
+}
+@if (vatOnDebits()) {
+  <p class="w-muted">Option pour le paiement de la taxe d’après les débits</p>
+}

@@ -1,0 +1,17 @@
+<section class="w-route" aria-label="Créer un document">
+  <header class="w-page-heading"><div><h1>Créer un document</h1><p>Choisis le point de départ.</p></div></header>
+  <div class="w-choices">
+    <a class="w-choice" routerLink="/devis/nouveau">
+      <span class="w-symbol"><app-icon name="file" /></span><strong>Nouveau devis</strong>
+      <small>Préparer une proposition pour un client.</small><app-icon name="arrow" />
+    </a>
+    <a class="w-choice" routerLink="/factures/nouvelle" fragment="accepted-quotes">
+      <span class="w-symbol w-confirmed"><app-icon name="fileCheck" /></span><strong>Facturer un devis</strong>
+      <small>Reprendre un devis déjà accepté.</small><app-icon name="arrow" />
+    </a>
+    <a class="w-choice" routerLink="/factures/nouvelle/sans-devis">
+      <span class="w-symbol"><app-icon name="receipt" /></span><strong>Facture directe</strong>
+      <small>Saisir une facture sans devis.</small><app-icon name="arrow" />
+    </a>
+  </div>
+</section>

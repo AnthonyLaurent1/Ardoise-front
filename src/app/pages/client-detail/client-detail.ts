@@ -1,94 +1,46 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Client } from '../../core/clients/client.model';
 import { ClientService } from '../../core/clients/client.service';
+import { InvoiceService } from '../../core/invoices/invoice.service';
 
-type DocumentStatus =
-  | 'draft'
-  | 'accepted'
-  | 'sent'
-  | 'invoiced'
-  | 'expired'
-  | 'paid'
-  | 'late';
-
-type Document = {
-  id?: number;
+type DocumentRow = {
+  id: number;
   reference: string;
-  subject: string;
+  date: string;
   amount: string;
-  status: DocumentStatus;
-  label: string;
+  status: string;
+  type: 'quote' | 'invoice';
 };
 
 @Component({
   selector: 'app-client-detail',
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   templateUrl: './client-detail.html',
   styleUrl: './client-detail.scss',
 })
 export class ClientDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly clientService = inject(ClientService);
+  private readonly invoiceService = inject(InvoiceService);
 
   client: Client | null = null;
   loading = true;
   errorMessage = '';
+  quotesError = false;
+  invoicesError = false;
+  quotesLoading = true;
+  invoicesLoading = true;
   activeTab: 'quotes' | 'invoices' = 'quotes';
-  quotes: Document[] = [];
-
-  readonly invoices: Document[] = [
-    {
-      reference: 'FAC-2026-0001',
-      subject: 'Rénovation cuisine',
-      amount: '2 500,00 €',
-      status: 'paid',
-      label: 'Payée',
-    },
-  ];
-
-  private quoteStatusLabel(status: string): string {
-    return {
-      draft: 'Brouillon',
-      sent: 'Envoyé',
-      accepted: 'Accepté',
-      expired: 'Expiré',
-      invoiced: 'Facturé',
-    }[status] ?? status;
-  }
-
-  private formatAmount(value: string): string {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(Number(value));
-  }
-
-  private formatDate(value: string): string {
-    return new Intl.DateTimeFormat('fr-FR').format(new Date(value));
-  }
-
-  private loadQuotes(clientId: number): void {
-    this.clientService.listQuotes(clientId).subscribe({
-      next: (quotes) => {
-        this.quotes = quotes.map((quote) => ({
-          id: quote.id,
-          reference: quote.reference,
-          subject: `Devis du ${this.formatDate(quote.issuedAt)}`,
-          amount: this.formatAmount(quote.totalTtc),
-          status: quote.status,
-          label: this.quoteStatusLabel(quote.status),
-        }));
-      },
-      error: () => {
-        this.errorMessage = 'Impossible de charger les devis du client.';
-      },
-    });
-  }
+  quotes: DocumentRow[] = [];
+  invoices: DocumentRow[] = [];
+  deleting = false;
+  deleteError = '';
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
-
     if (!Number.isInteger(id) || id <= 0) {
       this.errorMessage = 'Client introuvable.';
       this.loading = false;
@@ -99,63 +51,82 @@ export class ClientDetail implements OnInit {
       next: (client) => {
         this.client = client;
         this.loading = false;
-        this.loadQuotes(client.id);
+        this.loadDocuments(client.id);
       },
       error: (error) => {
-        this.errorMessage =
-          error.error?.message || 'Impossible de charger ce client.';
+        this.errorMessage = error.error?.message || 'Impossible de charger ce client.';
         this.loading = false;
       },
     });
   }
 
-  get documents(): Document[] {
+  private loadDocuments(clientId: number): void {
+    this.clientService.listQuotes(clientId).subscribe({
+      next: (items) => {
+        this.quotes = items.map((quote) => ({
+          id: quote.id, reference: quote.reference, date: this.formatDate(quote.issuedAt),
+          amount: this.formatAmount(quote.totalTtc), status: quote.status, type: 'quote',
+        }));
+        this.quotesLoading = false;
+      },
+      error: () => {
+        this.quotesError = true;
+        this.quotesLoading = false;
+      },
+    });
+
+    this.invoiceService.listForClient(clientId).subscribe({
+      next: (items) => {
+        this.invoices = items.map((invoice) => ({
+          id: invoice.id, reference: invoice.reference, date: this.formatDate(invoice.issuedAt),
+          amount: this.formatAmount(invoice.totalTtc), status: invoice.status, type: 'invoice',
+        }));
+        this.invoicesLoading = false;
+      },
+      error: () => {
+        this.invoicesError = true;
+        this.invoicesLoading = false;
+      },
+    });
+  }
+
+  get documents(): DocumentRow[] {
     return this.activeTab === 'quotes' ? this.quotes : this.invoices;
   }
 
-  get typeLabel(): string {
-    return this.client?.type === 'business'
-      ? 'Professionnel'
-      : 'Particulier';
-  }
+  deleteClient(client: Client): void {
+    if (this.deleting || !confirm(`Supprimer définitivement « ${client.name} » ?`)) return;
 
-  get initials(): string {
-    return (this.client?.name ?? '')
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((word) => word[0])
-      .join('')
-      .toUpperCase();
+    this.deleteError = '';
+    this.deleting = true;
+    this.clientService.delete(client.id).subscribe({
+      next: () => this.router.navigateByUrl('/clients'),
+      error: (error) => {
+        this.deleteError = error.error?.message || 'Impossible de supprimer le client.';
+        this.deleting = false;
+      },
+    });
   }
 
   get address(): string {
-    if (!this.client) {
-      return '—';
-    }
-
-    return [
-      this.client.address,
-      [this.client.postalCode, this.client.city].filter(Boolean).join(' '),
-    ]
-      .filter(Boolean)
-      .join(', ') || '—';
+    if (!this.client) return '—';
+    const city = [this.client.postalCode, this.client.city].filter(Boolean).join(' ');
+    return [this.client.address, city].filter(Boolean).join(', ') || '—';
   }
 
-  formatSiret(siret: string | null): string {
-    if (!siret) {
-      return '—';
-    }
+  statusLabel(row: DocumentRow): string {
+    if (row.status === 'sent') return row.type === 'quote' ? 'Envoyé' : 'Envoyée';
+    return ({
+      draft: 'Brouillon', accepted: 'Accepté', expired: 'Expiré',
+      invoiced: 'Facturé', paid: 'Payée', late: 'En retard',
+    } as Record<string, string>)[row.status] ?? row.status;
+  }
 
-    const digits = siret.replace(/\D/g, '');
+  private formatAmount(amount: string | number): string {
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(amount));
+  }
 
-    if (digits.length !== 14) {
-      return siret;
-    }
-
-    return digits.replace(
-      /^(\d{3})(\d{3})(\d{3})(\d{5})$/,
-      '$1 $2 $3 $4',
-    );
+  private formatDate(date: string): string {
+    return new Intl.DateTimeFormat('fr-FR').format(new Date(date));
   }
 }

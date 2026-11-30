@@ -1,146 +1,82 @@
-<section class="page-content dashboard">
-  <header class="page-header dashboard__header">
+<section class="w-route" aria-label="Aujourd’hui">
+  <header class="w-page-heading">
     <div>
-      <h1>Bonjour{{ firstName ? ', ' + firstName : '' }} 👋</h1>
-      <p>Voici l’activité réelle de votre entreprise.</p>
+      <p class="w-date">{{ todayLabel }}</p>
+      <h1>Bonjour{{ firstName ? ' ' + firstName : '' }}<span class="w-accent-text">.</span></h1>
+      <p>Voici ce qui mérite ton attention aujourd’hui.</p>
     </div>
-
-    <a class="btn btn--primary" routerLink="/devis/nouveau">
-      + Nouveau devis
-    </a>
   </header>
 
-  @if (loading) {
-    <div class="dashboard-state">
-      Chargement du dashboard…
-    </div>
-  } @else if (errorMessage) {
-    <div class="dashboard-state dashboard-state--error">
-      <p>{{ errorMessage }}</p>
-
-      <button
-        class="btn btn--ghost"
-        type="button"
-        (click)="loadDashboard()"
-      >
-        Réessayer
-      </button>
-    </div>
-  } @else {
-    <section class="kpi-grid" aria-label="Indicateurs de l'entreprise">
-      @for (kpi of kpis; track kpi.label) {
-        <article class="kpi-card">
-          <p class="kpi-card__label">{{ kpi.label }}</p>
-          <p class="kpi-card__value">{{ kpi.value }}</p>
-
-          <p
-            class="kpi-card__detail"
-            [class.kpi-card__detail--success]="kpi.tone === 'success'"
-            [class.kpi-card__detail--danger]="kpi.tone === 'danger'"
-          >
-            {{ kpi.detail }}
-          </p>
-        </article>
+  <div class="w-home">
+    <article class="w-panel w-queue">
+      <div class="w-panel-heading"><h2>À traiter</h2><span class="w-count">{{ tasks.length }}</span></div>
+      @if (tasksLoading) {
+        <p class="w-empty" role="status">Chargement des actions…</p>
+      } @else if (tasksUnavailable) {
+        <p class="w-empty">Actions indisponibles pour le moment.</p>
+      } @else if (!tasks.length) {
+        <p class="w-empty">Tout est à jour.</p>
+      } @else {
+        @for (task of tasks; track task.tone) {
+          <a class="w-task" [routerLink]="task.route" [queryParams]="task.query">
+            <span class="w-symbol" [class.w-alert]="task.tone === 'late'" [class.w-confirmed]="task.tone === 'accepted'">
+              <app-icon [name]="task.tone === 'late' ? 'clock' : task.tone === 'accepted' ? 'check' : 'edit'" />
+            </span>
+            <span class="w-task-text"><strong>{{ task.label }}</strong><small>{{ task.client }} · {{ task.reference }}</small></span>
+            <span class="w-task-value"><strong>{{ formatCurrency(+task.amount) }}</strong><small>{{ task.detail }}</small></span>
+            <app-icon name="chevron" />
+          </a>
+        }
       }
-    </section>
+    </article>
 
-    <section class="dashboard-grid">
-      <article class="card revenue-card">
-        <header class="card__header">
-          <h3>Chiffre d’affaires mensuel</h3>
-          <span class="period-badge">
-            {{ refreshing ? 'Mise à jour…' : '6 derniers mois' }}
-          </span>
-        </header>
-
-        <div class="card__body">
-          <div
-            class="chart"
-            aria-label="Évolution du chiffre d'affaires"
-          >
-            @for (month of monthlyRevenue; track month.month) {
-              <button
-                type="button"
-                class="chart__column"
-                [class.chart__column--selected]="month.current"
-                [attr.aria-pressed]="month.current"
-                [attr.aria-label]="
-                 'Afficher les données de ' +
-                 monthLabel(month.month) +
-                 ', ' + formatCurrency(month.amount)"
-                [disabled]="refreshing"
-                (click)="selectMonth(month.month)"
-              >
-                <span
-                  class="chart__bar"
-                  [class.chart__bar--current]="month.current"
-                  [style.height.px]="barHeight(month.amount)"
-                  [title]="formatCurrency(month.amount)"
-                ></span>
-                <span class="chart__amount">
-                  {{ formatCurrency(month.amount) }}
-                </span>
-                <span
-                  class="chart__label"
-                  [class.chart__label--current]="month.current"
-                >
-                  {{ monthLabel(month.month) }}
-                </span>
-              </button>
-            }
-          </div>
-        </div>
-      </article>
-
-      <article class="card activity-card">
-        <header class="card__header">
-          <h3>Activité — {{ selectedMonthLabel }}</h3>
-        </header>
-
-        <div class="card__body">
-          @if (activities.length === 0) {
-            <p class="activity-empty">
-              Aucune activité pour le moment.
-            </p>
-          } @else {
-            <ul class="activity-list">
-              @for (activity of activities; track $index) {
-                <li class="activity-list__item">
-                  <span
-                    class="activity-list__dot"
-                    [class.activity-list__dot--blue]="
-                      activity.color === 'blue'
-                    "
-                    [class.activity-list__dot--green]="
-                      activity.color === 'green'
-                    "
-                    [class.activity-list__dot--gold]="
-                      activity.color === 'gold'
-                    "
-                  ></span>
-
-                  <div>
-                    <p class="activity-list__text">
-                      @if (activity.reference) {
-                        <strong class="reference">
-                          {{ activity.reference }}
-                        </strong>
-                        —
-                      }
-
-                      {{ activity.text }}
-                    </p>
-
-                    <p class="activity-list__meta">
-                      {{ activity.meta }}
-                    </p>
-                  </div>
-                </li>
-              }
-            </ul>
+    <article class="w-panel w-revenue">
+      <div class="w-panel-heading"><h2>Facturé</h2><span class="w-period">{{ refreshing ? 'Mise à jour…' : selectedMonthLabel }}</span></div>
+      @if (loading) {
+        <p class="w-empty" role="status">Chargement du tableau de bord…</p>
+      } @else if (errorMessage) {
+        <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p>
+        <button class="w-button w-secondary" type="button" (click)="loadDashboard()">Réessayer</button>
+      } @else if (kpis[0]; as revenue) {
+        <div class="w-revenue-total" aria-live="polite">{{ revenue.value }}</div>
+        <p>{{ revenue.detail }}</p>
+        <div class="w-bars" role="group" aria-label="Montant facturé par mois">
+          @for (month of monthlyRevenue; track month.month) {
+            <button type="button" [attr.aria-pressed]="month.current"
+                    [attr.aria-label]="monthLabel(month.month) + ', ' + formatCurrency(month.amount)"
+                    [style.--bar]="barHeight(month.amount) * 0.84 + '%'"
+                    [disabled]="refreshing" (click)="selectMonth(month.month)">
+              <span aria-hidden="true"></span><small>{{ monthLabel(month.month) }}</small>
+            </button>
           }
         </div>
-      </article>
+      }
+    </article>
+  </div>
+
+  @if (!loading && !errorMessage) {
+    <section class="w-recent" aria-label="Activité récente">
+      <div class="w-panel-heading">
+        <h2>Activité récente</h2>
+        <a class="w-quiet" routerLink="/devis">Voir les documents<app-icon name="arrow" /></a>
+      </div>
+      @if (activities.length) {
+        <div class="w-timeline">
+          @for (activity of activities; track $index) {
+            <div><time>{{ activity.meta }}</time><strong>{{ activity.text }}</strong></div>
+          }
+        </div>
+      } @else {
+        <p class="w-empty">Aucune activité pour le mois sélectionné.</p>
+      }
     </section>
+    <details class="w-collapsible">
+      <summary>Indicateurs du mois</summary>
+      <div class="w-overview-kpis">
+        @for (kpi of kpis.slice(1); track kpi.label) {
+          <article class="w-panel"><h2>{{ kpi.label }}</h2><strong>{{ kpi.value }}</strong><small>{{ kpi.detail }}</small></article>
+        }
+      </div>
+    </details>
   }
 </section>

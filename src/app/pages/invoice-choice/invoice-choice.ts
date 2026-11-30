@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Quote } from '../../core/quotes/quote.model';
@@ -5,7 +6,7 @@ import { QuoteService } from '../../core/quotes/quote.service';
 
 @Component({
   selector: 'app-invoice-choice',
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   templateUrl: './invoice-choice.html',
   styleUrl: './invoice-choice.scss',
 })

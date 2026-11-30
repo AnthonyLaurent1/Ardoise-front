@@ -1,18 +1,20 @@
+import { Icon } from '../../shared/icon/icon';
 import {Component, inject, OnInit} from '@angular/core';
 import {ClientService} from '../../core/clients/client.service';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Client, ClientType} from '../../core/clients/client.model';
-import {RouterLink} from '@angular/router';
+import {ActivatedRoute, RouterLink} from '@angular/router';
 
 @Component({
   selector: 'app-clients',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [Icon, ReactiveFormsModule, RouterLink],
   templateUrl: './clients.html',
   styleUrl: './clients.scss',
 })
 export class Clients implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly clientService = inject(ClientService);
+  private readonly route = inject(ActivatedRoute);
 
   clients: Client[] = [];
   search = '';
@@ -55,6 +57,13 @@ export class Clients implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    const editId = Number(this.route.snapshot.queryParamMap.get('modifier'));
+    if (Number.isInteger(editId) && editId > 0) {
+      this.clientService.get(editId).subscribe({
+        next: (client) => this.openEdit(client),
+        error: () => { this.errorMessage = 'Impossible de charger ce client.'; },
+      });
+    }
     this.clientForm.controls.type.valueChanges.subscribe(() => {
       this.updateBusinessValidators();
     });
@@ -121,6 +130,7 @@ export class Clients implements OnInit {
   save(): void {
     if (this.clientForm.invalid) {
       this.clientForm.markAllAsTouched();
+      this.errorMessage = 'Vérifie le nom, l’adresse email et le SIRET du client.';
       return;
     }
 
@@ -146,33 +156,6 @@ export class Clients implements OnInit {
         this.saving = false;
       },
     });
-  }
-
-  delete(client: Client): void {
-    if (!confirm(`Supprimer définitivement « ${client.name} » ?`)) {
-      return;
-    }
-
-    this.clientService.delete(client.id).subscribe({
-      next: () => this.load(),
-      error: () => {
-        this.errorMessage = 'Impossible de supprimer le client.';
-      },
-    });
-  }
-
-  initials(name: string): string {
-    return name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((word) => word[0])
-      .join('')
-      .toUpperCase();
-  }
-
-  typeLabel(type: ClientType): string {
-    return type === 'business' ? 'Professionnel' : 'Particulier';
   }
 
   updateBusinessValidators(): void {

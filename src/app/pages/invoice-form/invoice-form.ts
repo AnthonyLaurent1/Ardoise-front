@@ -1,3 +1,4 @@
+import { Icon } from '../../shared/icon/icon';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import {
@@ -9,14 +10,17 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { Client } from '../../core/clients/client.model';
 import { ClientService } from '../../core/clients/client.service';
+import { createInvoiceMentionsForm, customerSiren } from '../../core/invoices/invoice-mentions';
 import { InvoiceLinePayload } from '../../core/invoices/invoice.model';
 import { InvoiceService } from '../../core/invoices/invoice.service';
+import { InvoiceMentions } from '../../shared/invoice-mentions/invoice-mentions';
 
 @Component({
   selector: 'app-invoice-form',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [Icon, CommonModule, ReactiveFormsModule, RouterLink, InvoiceMentions],
   templateUrl: './invoice-form.html',
   styleUrl: './invoice-form.scss',
 })
@@ -25,11 +29,13 @@ export class InvoiceForm implements OnInit {
   private readonly router = inject(Router);
   private readonly clientService = inject(ClientService);
   private readonly invoiceService = inject(InvoiceService);
+  private readonly authService = inject(AuthService);
 
   clients: Client[] = [];
   loading = true;
   saving = false;
   errorMessage = '';
+  step = 0;
 
   readonly invoiceForm = this.fb.group({
     clientId: [null as number | null, Validators.required],
@@ -37,10 +43,42 @@ export class InvoiceForm implements OnInit {
     dueAt: [this.addDays(30), Validators.required],
     paymentTerms: ['Paiement à réception de facture.'],
     lines: this.fb.array([this.createLine()]),
+    mentions: createInvoiceMentionsForm(),
   });
 
   get lines(): FormArray {
     return this.invoiceForm.get('lines') as FormArray;
+  }
+
+  get selectedClient(): Client | null {
+    return this.clients.find((client) => client.id === this.invoiceForm.controls.clientId.value) ?? null;
+  }
+
+  get vatOnDebits(): boolean {
+    return this.authService.currentSession?.company.vatOnDebits ?? false;
+  }
+
+  nextStep(): void {
+    const { clientId, issuedAt, dueAt } = this.invoiceForm.controls;
+    const controls = this.step === 0 ? [clientId, issuedAt, dueAt] : [this.lines];
+    controls.forEach((control) => control.markAllAsTouched());
+    if (controls.some((control) => control.invalid)) {
+      this.errorMessage = this.step === 0
+        ? 'Choisis un client et renseigne les dates.'
+        : 'Complète la désignation et les montants de chaque prestation.';
+      return;
+    }
+    if (this.step === 0 && dueAt.value! < issuedAt.value!) {
+      this.errorMessage = 'L’échéance doit être égale ou postérieure à la date d’émission.';
+      return;
+    }
+    this.errorMessage = '';
+    this.step += 1;
+  }
+
+  previousStep(): void {
+    this.errorMessage = '';
+    this.step -= 1;
   }
 
   get totalHt(): number {
@@ -101,6 +139,7 @@ export class InvoiceForm implements OnInit {
   }
 
   save(status: 'draft' | 'sent'): void {
+    if (this.saving) return;
     this.errorMessage = '';
 
     if (this.invoiceForm.invalid) {
@@ -109,8 +148,12 @@ export class InvoiceForm implements OnInit {
     }
 
     const value = this.invoiceForm.getRawValue();
+    const client = this.selectedClient;
+    const { operationType, deliveryAddress } = value.mentions;
 
-    if (value.clientId === null) {
+    if (!client || !operationType) return;
+    if (client.type === 'business' && !customerSiren(client)) {
+      this.errorMessage = 'Renseigne le SIRET du client dans sa fiche avant d’enregistrer.';
       return;
     }
 
@@ -129,12 +172,14 @@ export class InvoiceForm implements OnInit {
 
     this.invoiceService
       .create({
-        clientId: value.clientId,
+        clientId: client.id,
         status,
         issuedAt: value.issuedAt ?? this.today(),
         dueAt: value.dueAt ?? this.addDays(30),
         paymentTerms: value.paymentTerms ?? '',
         lines,
+        operationType,
+        deliveryAddress: operationType === 'services' ? null : deliveryAddress.trim() || null,
       })
       .subscribe({
         next: () => {

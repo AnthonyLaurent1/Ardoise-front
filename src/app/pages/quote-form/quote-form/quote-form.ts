@@ -1,3 +1,4 @@
+import { Icon } from '../../../shared/icon/icon';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import {
@@ -24,7 +25,7 @@ interface Client {
 @Component({
   selector: 'app-quote-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [Icon, CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './quote-form.html',
   styleUrl: './quote-form.scss',
 })
@@ -42,6 +43,8 @@ export class QuoteForm implements OnInit {
   errorMessage = '';
   editingId: number | null = null;
   preselectedClientId: number | null = null;
+  step = 0;
+  issuedDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
 
   private readonly formDraftStorageKey = 'ardoise_quote_form_draft';
 
@@ -60,6 +63,40 @@ export class QuoteForm implements OnInit {
 
   get lines(): FormArray {
     return this.quoteForm.get('lines') as FormArray;
+  }
+
+  get selectedClientName(): string {
+    return this.clients.find((client) => client.id === this.quoteForm.controls.clientId.value)?.name ?? '';
+  }
+
+  get validUntilDate(): string {
+    const days = this.quoteForm.controls.validityDays.value;
+    return days == null ? '' : new Date(Date.parse(this.issuedDate) + days * 86_400_000).toISOString().slice(0, 10);
+  }
+
+  setValidUntilDate(date: string): void {
+    const days = (Date.parse(date) - Date.parse(this.issuedDate)) / 86_400_000;
+    this.quoteForm.controls.validityDays.setValue(Number.isFinite(days) ? days : null);
+  }
+
+  nextStep(): void {
+    const controls = this.step === 0
+      ? [this.quoteForm.controls.clientId, this.quoteForm.controls.validityDays]
+      : [this.lines];
+    controls.forEach((control) => control.markAllAsTouched());
+    if (controls.some((control) => control.invalid)) {
+      this.errorMessage = this.step === 0
+        ? 'Choisis un client et renseigne une durée de validité.'
+        : 'Complète la désignation et les montants de chaque prestation.';
+      return;
+    }
+    this.errorMessage = '';
+    this.step += 1;
+  }
+
+  previousStep(): void {
+    this.errorMessage = '';
+    this.step -= 1;
   }
 
   getLineTotal(line: AbstractControl): number {
@@ -317,6 +354,7 @@ export class QuoteForm implements OnInit {
           return;
         }
 
+        this.issuedDate = quote.issuedAt.slice(0, 10);
         this.quoteForm.patchValue({
           clientId: quote.client.id,
           paymentTerms: quote.paymentTerms ?? '',

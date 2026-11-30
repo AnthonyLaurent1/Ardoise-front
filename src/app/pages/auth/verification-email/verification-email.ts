@@ -1,9 +1,10 @@
+import { Icon } from '../../../shared/icon/icon';
 import {Component} from '@angular/core';
 import {RouterLink} from '@angular/router';
 
 @Component({
   selector: 'app-verification-email',
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   templateUrl: './verification-email.html',
   styleUrl: './verification-email.scss',
 })

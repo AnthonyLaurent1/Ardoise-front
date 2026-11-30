@@ -1,81 +1,73 @@
-<section class="page-content">
-  <header class="page-header devis-header">
-    <div>
-      <h1>Devis</h1>
-      <p>{{ quotes.length }} devis enregistré{{ quotes.length > 1 ? 's' : '' }}.</p>
-    </div>
-
-    <a class="btn btn--primary" routerLink="/devis/nouveau">
-      + Nouveau devis
-    </a>
+<section class="w-route" aria-label="Documents">
+  <header class="w-page-heading">
+    <div><h1>Documents</h1><p>Retrouve un devis ou une facture et accède à ses actions.</p></div>
   </header>
-
-  @if (errorMessage) {
-    <p class="feedback">{{ errorMessage }}</p>
-  }
-
-  <article class="card">
-    @if (loading) {
-      <p class="empty-state">Chargement des devis…</p>
-    } @else if (!quotes.length) {
-      <div class="empty-state">
-        <h3>Aucun devis pour le moment</h3>
-        <p>Crée ton premier devis pour le retrouver ici.</p>
-        <a class="btn btn--primary" routerLink="/devis/nouveau">
-          + Nouveau devis
-        </a>
+  @if (errorMessage) { <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p> }
+  <div class="w-document-workspace" [class.w-detail-open]="detailOpen">
+    <section class="w-panel w-document-list" aria-label="Liste des devis">
+      <div class="w-list-controls">
+        <nav class="w-toggle" aria-label="Type de document">
+          <a routerLink="/devis" aria-current="page">Devis</a>
+          <a routerLink="/factures">Factures</a>
+        </nav>
+        <label class="w-search"><app-icon name="search" />
+          <input type="search" aria-label="Rechercher un devis" placeholder="Référence ou client"
+                 [value]="search" (input)="search = $any($event.target).value; detailOpen = false" />
+        </label>
       </div>
-    } @else {
-      <div class="table-wrapper">
-        <table class="devis-table">
-          <thead>
-          <tr>
-            <th>Référence</th>
-            <th>Client</th>
-            <th>Date</th>
-            <th class="align-right">Montant TTC</th>
-            <th>Statut</th>
-            <th>Actions</th>
-          </tr>
-          </thead>
+      
+      @if (loading) { <p class="w-empty" role="status">Chargement des devis…</p> }
+      @for (document of filteredQuotes; track document.id) {
+        <button class="w-doc-row" type="button" [class.is-selected]="selectedQuote?.id === document.id"
+          [attr.aria-pressed]="selectedQuote?.id === document.id"
+          (click)="openQuote(document.id)">
+          <span><strong>{{ document.reference }}</strong><small>{{ document.clientName }}</small></span>
+          <span class="w-record-value">
+            <strong>{{ formatAmount(document.totalTtc) }}</strong><br>
+            <span class="w-pill" [class.w-alert]="document.status === 'expired'"
+                  [class.w-confirmed]="document.status === 'accepted' || document.status === 'invoiced'">
+              {{ statusLabel(document.status) }}
+            </span>
+          </span>
+        </button>
+      } @empty {
+        @if (!loading && !errorMessage) { <p class="w-empty">Aucun résultat.</p> }
+      }
+    </section>
 
-          <tbody>
-            @for (quote of quotes; track quote.id) {
-              <tr>
-                <td class="reference">{{ quote.reference }}</td>
-                <td>{{ quote.clientName }}</td>
-                <td>{{ formatDate(quote.issuedAt) }}</td>
-                <td class="amount">{{ formatAmount(quote.totalTtc) }}</td>
-                <td>
-                  <span
-                    class="status"
-                    [class.status--draft]="quote.status === 'draft'"
-                    [class.status--sent]="quote.status === 'sent'"
-                    [class.status--accepted]="quote.status === 'accepted'"
-                    [class.status--expired]="quote.status === 'expired'"
-                    [class.status--invoiced]="quote.status === 'invoiced'"
-                  >
-                    {{ statusLabel(quote.status) }}
-                  </span>
-                </td>
-                <td class="devis-actions-cell">
-                  <div class="devis-actions">
-                    <a [routerLink]="['/devis', quote.id, 'previsualisation']">
-                      Prévisualiser
-                    </a>
-
-                    @if (quote.status === 'draft') {
-                      <a [routerLink]="['/devis', quote.id, 'modifier']">
-                        Modifier
-                      </a>
-                    }
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  </article>
+    <section class="w-panel w-inspector" aria-label="Détail du devis">
+      <button class="w-quiet w-compact-back" type="button" (click)="detailOpen = false"><app-icon name="back" />Retour aux documents</button>
+      @if (selectedQuote; as document) {
+        <div class="w-panel-heading">
+          <h2>{{ document.reference }}</h2>
+          <span class="w-pill" [class.w-alert]="document.status === 'expired'"
+                [class.w-confirmed]="document.status === 'accepted' || document.status === 'invoiced'">
+            {{ statusLabel(document.status) }}
+          </span>
+        </div>
+        <p>{{ document.clientName }}</p>
+        <p class="w-document-total">{{ formatAmount(document.totalTtc) }}</p>
+        <dl class="w-definition">
+          <dt>Émis le</dt><dd>{{ formatDate(document.issuedAt) }}</dd>
+          <dt>Valable jusqu’au</dt><dd>{{ formatDate(document.validUntil) }}</dd>
+          
+        </dl>
+        <div class="w-actions">
+          @if (document.status === 'draft') {
+            <a class="w-button w-primary" [routerLink]="['/devis', document.id, 'modifier']">Modifier</a>
+          } @else if (document.status === 'sent') {
+            <button class="w-button w-primary" type="button" [disabled]="updatingStatus" (click)="changeStatus(document.id, 'accepted')">Enregistrer l’acceptation</button>
+          } @else if (document.status === 'accepted') {
+            <a class="w-button w-primary" [routerLink]="['/factures/nouvelle/depuis-devis', document.id]">Créer la facture</a>
+          }
+          <a class="w-button w-secondary" [routerLink]="['/devis', document.id, 'previsualisation']">Aperçu du PDF</a>
+          @if (document.status === 'draft') {
+            <button class="w-button w-secondary" type="button" [disabled]="updatingStatus" (click)="changeStatus(document.id, 'sent')">Marquer comme envoyé</button>
+          }
+        </div>
+      } @else {
+        <p>Sélectionne un document.</p>
+      }
+    </section>
+  </div>
 </section>

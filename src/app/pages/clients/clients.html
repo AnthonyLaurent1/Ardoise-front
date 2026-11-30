@@ -1,235 +1,60 @@
-<section class="page-content">
-  <header class="page-header clients-header">
-    <div>
-      <h1>Clients</h1>
-      <p>{{ clients.length }} client{{ clients.length > 1 ? 's' : '' }} enregistré{{ clients.length > 1 ? 's' : '' }}.</p>
-    </div>
-
-    <button class="btn btn--primary" type="button" (click)="openCreate()">
-      + Nouveau client
-    </button>
-  </header>
-
-  @if (errorMessage && !showModal) {
-    <p class="feedback">{{ errorMessage }}</p>
-  }
-
-  <div class="clients-toolbar">
-    <input
-      type="search"
-      placeholder="Rechercher un client…"
-      [value]="search"
-      (input)="search = $any($event.target).value"
-    />
-
-    <div class="filters">
-      <button
-        type="button"
-        class="btn btn--ghost"
-        [class.filter--active]="selectedType === 'all'"
-        (click)="selectedType = 'all'"
-      >
-        Tous
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--ghost"
-        [class.filter--active]="selectedType === 'business'"
-        (click)="selectedType = 'business'"
-      >
-        Professionnels
-      </button>
-
-      <button
-        type="button"
-        class="btn btn--ghost"
-        [class.filter--active]="selectedType === 'individual'"
-        (click)="selectedType = 'individual'"
-      >
-        Particuliers
-      </button>
-    </div>
-  </div>
-
-  <div class="card clients-card">
-    @if (loading) {
-      <p class="empty-state">Chargement des clients…</p>
-    } @else if (!filteredClients.length) {
-      <div class="empty-state">
-        <h3>Aucun client trouvé</h3>
-        <p>Ajoutez votre premier client pour créer ensuite un devis.</p>
-        <button class="btn btn--primary" type="button" (click)="openCreate()">
-          + Nouveau client
-        </button>
-      </div>
-    } @else {
-      <div class="table-wrapper">
-        <table class="clients-table">
-          <thead>
-          <tr>
-            <th>Client</th>
-            <th>Type</th>
-            <th>Email</th>
-            <th>Téléphone</th>
-            <th>Ville</th>
-            <th></th>
-          </tr>
-          </thead>
-
-          <tbody>
-            @for (client of filteredClients; track client.id) {
-              <tr>
-                <td>
-                  <div class="client-name">
-                  <span class="avatar">
-                    {{ initials(client.name) }}
-                  </span>
-                    <div>
-                      <strong>{{ client.name }}</strong>
-                      @if (client.contactName) {
-                        <span>{{ client.contactName }}</span>
-                      }
-                    </div>
-                  </div>
-                </td>
-
-                <td>
-                  <span class="type-badge">{{ typeLabel(client.type) }}</span>
-                </td>
-
-                <td>{{ client.email || '—' }}</td>
-                <td>{{ client.phone || '—' }}</td>
-                <td>{{ client.city || '—' }}</td>
-
-                <td class="actions">
-                  <a [routerLink]="['/clients', client.id]">Voir →</a>
-
-                  <button
-                    class="actions__delete"
-                    type="button"
-                    (click)="delete(client)"
-                  >
-                    Supprimer
-                  </button>
-                </td>
-              </tr>
+<section class="w-route" aria-label="Clients">
+  @if (showModal) {
+    <button type="button" class="w-quiet w-back" (click)="closeModal()" [disabled]="saving"><app-icon name="back" />Clients</button>
+    <header class="w-page-heading"><div><h1>{{ editingClient ? 'Modifier le client' : 'Nouveau client' }}</h1></div></header>
+    @if (errorMessage) { <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p> }
+    <form class="w-panel w-edit-panel" [formGroup]="clientForm" (ngSubmit)="save()">
+      <div class="w-fields">
+        <label>Nom<input id="name" aria-label="Nom du client" formControlName="name" required /></label>
+        <label>Type<select id="type" formControlName="type"><option value="individual">Particulier</option><option value="business">Professionnel</option></select></label>
+        <label>Email<input id="email" type="email" formControlName="email" /></label>
+        <label>Téléphone<input id="phone" type="tel" formControlName="phone" /></label>
+        <label>Adresse<input id="address" formControlName="address" /></label>
+        <label>Ville<input id="city" formControlName="city" /></label>
+        <label>Code postal<input id="postalCode" formControlName="postalCode" /></label>
+        <label>Nom du contact<input id="contactName" formControlName="contactName" /></label>
+        @if (clientForm.controls.type.value === 'business') {
+          <label>SIRET
+            <input id="siret" inputmode="numeric" maxlength="14" formControlName="siret" />
+            @if (clientForm.controls.siret.touched && clientForm.controls.siret.invalid) {
+              <small>Le SIRET doit contenir 14 chiffres.</small>
             }
-          </tbody>
-        </table>
+          </label>
+          <label>Numéro de TVA<input id="vatNumber" formControlName="vatNumber" /></label>
+        }
       </div>
-    }
-  </div>
-</section>
-
-@if (showModal) {
-  <div class="modal-backdrop" (click)="closeModal()">
-    <section class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-      <header class="modal__header">
-        <div>
-          <h2>{{ editingClient ? 'Modifier le client' : 'Nouveau client' }}</h2>
-          <p>Ces informations seront disponibles sur vos devis et factures.</p>
-        </div>
-
-        <button type="button" class="modal__close" (click)="closeModal()">×</button>
-      </header>
-
-      @if (errorMessage) {
-        <p class="feedback">{{ errorMessage }}</p>
-      }
-
-      <form [formGroup]="clientForm" (ngSubmit)="save()">
-        <div class="form-field">
-          <label for="type">Type de client</label>
-          <select id="type" formControlName="type">
-            <option value="individual">Particulier</option>
-            <option value="business">Professionnel</option>
+      <div class="w-actions">
+        <button class="w-button w-primary" type="submit" [disabled]="saving">{{ saving ? 'Enregistrement…' : 'Enregistrer le client' }}</button>
+      </div>
+    </form>
+  } @else {
+    <header class="w-page-heading">
+      <div><h1>Clients</h1><p>Coordonnées et historique des documents.</p></div>
+      <button class="w-button w-primary" type="button" (click)="openCreate()"><app-icon name="userPlus" />Nouveau client</button>
+    </header>
+    @if (errorMessage) { <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p> }
+    <section class="w-panel w-client-list" aria-label="Liste des clients">
+      <label class="w-search"><app-icon name="search" />
+        <input type="search" placeholder="Rechercher un client" aria-label="Rechercher un client" [value]="search" (input)="search = $any($event.target).value" />
+      </label>
+      <details class="w-filter">
+        <summary>Filtrer par type</summary>
+        <div class="w-filter-selects">
+          <select aria-label="Type de client" [value]="selectedType" (change)="selectedType = $any($event.target).value">
+            <option value="all">Tous les types</option><option value="business">Professionnels</option><option value="individual">Particuliers</option>
           </select>
         </div>
-
-        <div class="form-field">
-          <label for="name">Nom du client / entreprise</label>
-          <input id="name" type="text" formControlName="name" />
-        </div>
-
-        <div class="form-field">
-          <label for="contactName">Nom du contact</label>
-          <input id="contactName" type="text" formControlName="contactName" />
-        </div>
-
-        @if (clientForm.controls.type.value === 'business') {
-          <div class="fields-two">
-            <div class="form-field">
-              <label for="siret">Numéro SIRET</label>
-              <input
-                id="siret"
-                type="text"
-                inputmode="numeric"
-                maxlength="14"
-                placeholder="12345678901234"
-                formControlName="siret"
-              />
-
-              @if (
-                clientForm.controls.siret.touched &&
-                clientForm.controls.siret.invalid
-                ) {
-                <small class="field-error">
-                  Le SIRET doit contenir 14 chiffres.
-                </small>
-              }
-            </div>
-
-            <div class="form-field">
-              <label for="vatNumber">N° TVA intracommunautaire</label>
-              <input
-                id="vatNumber"
-                type="text"
-                placeholder="FR12345678901"
-                formControlName="vatNumber"
-              />
-            </div>
-          </div>
-        }
-
-        <div class="fields-two">
-          <div class="form-field">
-            <label for="email">Email</label>
-            <input id="email" type="email" formControlName="email" />
-          </div>
-
-          <div class="form-field">
-            <label for="phone">Téléphone</label>
-            <input id="phone" type="tel" formControlName="phone" />
-          </div>
-        </div>
-
-        <div class="form-field">
-          <label for="address">Adresse</label>
-          <input id="address" type="text" formControlName="address" />
-        </div>
-
-        <div class="fields-two fields-two--address">
-          <div class="form-field">
-            <label for="postalCode">Code postal</label>
-            <input id="postalCode" type="text" formControlName="postalCode" />
-          </div>
-
-          <div class="form-field">
-            <label for="city">Ville</label>
-            <input id="city" type="text" formControlName="city" />
-          </div>
-        </div>
-
-        <footer class="modal__footer">
-          <button class="btn btn--ghost" type="button" (click)="closeModal()">
-            Annuler
-          </button>
-          <button class="btn btn--primary" type="submit" [disabled]="saving">
-            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
-          </button>
-        </footer>
-      </form>
+      </details>
+      @if (loading) { <p class="w-empty" role="status">Chargement des clients…</p> }
+      @for (client of filteredClients; track client.id) {
+        <a class="w-client-row" [routerLink]="['/clients', client.id]">
+          <span class="w-symbol"><app-icon name="user" /></span>
+          <span><strong>{{ client.name }}</strong><small>{{ client.email || 'Email à renseigner' }}</small></span>
+          <span>{{ client.city || '—' }}</span>
+        </a>
+      } @empty {
+        @if (!loading && !errorMessage) { <p class="w-empty">Aucun client trouvé.</p> }
+      }
     </section>
-  </div>
-}
+  }
+</section>
