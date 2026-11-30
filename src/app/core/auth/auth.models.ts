@@ -18,6 +18,7 @@ export interface Company {
   phone?: string | null;
   vatNumber?: string | null;
   defaultPaymentTerms?: string | null;
+  vatOnDebits?: boolean;
 }
 
 export interface AuthSession {

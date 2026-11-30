@@ -1,80 +1,14 @@
-<aside class="sidebar" aria-label="Navigation principale">
-  <div class="brand">
-    <span class="brand__mark">A</span>
-    <div class="brand__name">Ardoise</div>
-    <div class="brand__tag">Devis &amp; factures</div>
+<aside>
+  <a class="w-brand" routerLink="/dashboard"><span class="w-mark"><app-icon name="layers" /></span>Ardoise</a>
+  <div class="w-workspace">
+    <span class="w-avatar" aria-hidden="true">{{ initials }}</span>
+    <span><strong>{{ companyName }}</strong><small>{{ fullName }}</small></span>
   </div>
-
-  <nav class="nav">
-    @for (item of items; track item.route) {
-      <a
-        class="nav__link"
-        [routerLink]="item.route"
-        routerLinkActive="nav__link--active"
-      >
-        @switch (item.icon) {
-          @case ('dashboard') {
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="9" rx="1" />
-              <rect x="14" y="3" width="7" height="5" rx="1" />
-              <rect x="14" y="12" width="7" height="9" rx="1" />
-              <rect x="3" y="16" width="7" height="5" rx="1" />
-            </svg>
-          }
-
-          @case ('clients') {
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="9" cy="8" r="3.2" />
-              <path d="M3.5 20c.8-3.6 3-5.5 5.5-5.5s4.7 1.9 5.5 5.5" />
-              <circle cx="17" cy="8.5" r="2.4" />
-              <path d="M15.5 14.5c2.6.2 4.4 2 5 5.5" />
-            </svg>
-          }
-
-          @case ('devis') {
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 2.5h9l4 4V21a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z" />
-              <path d="M9 12h6M9 16h6M9 8h3" />
-            </svg>
-          }
-
-          @case ('factures') {
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 2.5h12v19l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2-2 1.2v-19z" />
-              <path d="M9 8h6M9 12h6M9 16h4" />
-            </svg>
-          }
-
-          @case ('settings') {
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.36a1.7 1.7 0 0 0-1 .58V20a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-.58 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.64 15a1.7 1.7 0 0 0-.58-1H4a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 .58-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.64a1.7 1.7 0 0 0 1-.58V4a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 .58 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.36 9c.2.36.39.7.58 1H20a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-.51 1z" />
-            </svg>
-          }
-        }
-
-        <span>{{ item.label }}</span>
+  <nav aria-label="Navigation principale">
+    @for (item of items; track item.section) {
+      <a class="w-nav-link" [routerLink]="item.route" [attr.aria-current]="isActive(item) ? 'page' : null">
+        <app-icon [name]="item.icon" /><span>{{ item.label }}</span>
       </a>
     }
   </nav>
-
-  <button
-    class="logout-button"
-    type="button"
-    [disabled]="loggingOut"
-    (click)="logout()"
-  >
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5" />
-      <path d="M14 16l4-4-4-4" />
-      <path d="M18 12H9" />
-    </svg>
-
-    <span>{{ loggingOut ? 'Déconnexion…' : 'Se déconnecter' }}</span>
-  </button>
-
-  <div class="sidebar__footer">
-    <div class="sidebar__company">{{ fullName }}</div>
-    <div class="sidebar__plan">{{ companyName }}</div>
-  </div>
 </aside>

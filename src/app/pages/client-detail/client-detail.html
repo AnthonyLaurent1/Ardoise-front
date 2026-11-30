@@ -1,149 +1,58 @@
-<section class="page-content">
+<section class="w-route" aria-label="Fiche client">
+  <a class="w-quiet w-back" routerLink="/clients"><app-icon name="back" />Clients</a>
   @if (loading) {
-    <p class="loading">Chargement du client…</p>
+    <p class="w-empty" role="status">Chargement du client…</p>
   } @else if (errorMessage) {
-    <div class="error-state">
-      <h1>{{ errorMessage }}</h1>
-      <a class="btn btn--ghost" routerLink="/clients">Retour aux clients</a>
-    </div>
-  } @else if (client) {
-    <header class="page-header detail-header">
-      <div>
-        <h1>Fiche client</h1>
-        <p>{{ client.name }}</p>
-      </div>
-
-      <div class="detail-header__actions">
-        <a class="btn btn--ghost" routerLink="/clients">Modifier</a>
-        <a
-          class="btn btn--primary"
-          [routerLink]="['/devis/nouveau']"
-          [queryParams]="{ clientId: client.id }"
-        >
-          + Créer un devis
-        </a>
-      </div>
+    <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p>
+  } @else if (client; as customer) {
+    <header class="w-page-heading">
+      <div><h1>{{ customer.name }}</h1><p>{{ customer.city || (customer.type === 'business' ? 'Professionnel' : 'Particulier') }}</p></div>
+      <a class="w-button w-primary" routerLink="/devis/nouveau" [queryParams]="{ clientId: customer.id }"><app-icon name="plus" />Nouveau devis</a>
     </header>
+    @if (deleteError) { <p class="w-feedback w-feedback--error" role="alert">{{ deleteError }}</p> }
+    <div class="w-client-sheet">
+      <article class="w-panel">
+        <div class="w-panel-heading"><h2>Coordonnées</h2></div>
+        <dl class="w-definition">
+          <dt>Email</dt><dd>{{ customer.email || '—' }}</dd>
+          <dt>Adresse</dt><dd>{{ address }}</dd>
+          @if (customer.contactName) { <dt>Contact</dt><dd>{{ customer.contactName }}</dd> }
+          @if (customer.phone) { <dt>Téléphone</dt><dd>{{ customer.phone }}</dd> }
+          @if (customer.siret) { <dt>SIRET</dt><dd>{{ customer.siret }}</dd> }
+          @if (customer.vatNumber) { <dt>Numéro de TVA</dt><dd>{{ customer.vatNumber }}</dd> }
+        </dl>
+        <div class="w-actions w-buttons--start">
+          <a class="w-button w-secondary" routerLink="/clients" [queryParams]="{ modifier: customer.id }">Modifier la fiche</a>
+          <button class="w-quiet" type="button" [disabled]="deleting" (click)="deleteClient(customer)">Supprimer</button>
+        </div>
+      </article>
 
-    <div class="detail-grid">
-      <section>
-        <nav class="tabs">
-          <button
-            type="button"
-            class="tab"
-            [class.on]="activeTab === 'quotes'"
-            (click)="activeTab = 'quotes'"
-          >
-            Devis ({{ quotes.length }})
-          </button>
-
-          <button
-            type="button"
-            class="tab"
-            [class.on]="activeTab === 'invoices'"
-            (click)="activeTab = 'invoices'"
-          >
-            Factures ({{ invoices.length }})
-          </button>
-        </nav>
-
-        <article class="card documents-card">
-          <div class="table-wrapper">
-            <table class="documents-table">
-              <thead>
-              <tr>
-                <th>Réf.</th>
-                <th>Objet</th>
-                <th class="align-right">Montant TTC</th>
-                <th>Statut</th>
-                <th>Actions</th>
-              </tr>
-              </thead>
-
-              <tbody>
-                @for (document of documents; track document.reference) {
-                  <tr>
-                    <td class="reference">{{ document.reference }}</td>
-                    <td>{{ document.subject }}</td>
-                    <td class="amount">{{ document.amount }}</td>
-                    <td>
-                      <span
-                        class="document-status"
-                        [class.document-status--accepted]="document.status === 'accepted'"
-                        [class.document-status--sent]="document.status === 'sent'"
-                        [class.document-status--expired]="document.status === 'expired'"
-                        [class.document-status--paid]="document.status === 'paid'"
-                      >
-                        {{ document.label }}
-                      </span>
-                    </td>
-                    <td>
-                      @if (
-                        activeTab === 'quotes' &&
-                        document.status === 'accepted' &&
-                        document.id
-                        ) {
-                        <a
-                          class="create-invoice-link"
-                          [routerLink]="[
-                          '/factures/nouvelle/depuis-devis',
-                          document.id
-                        ]"
-                        >
-                          Créer la facture →
-                        </a>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </article>
-      </section>
-
-      <aside>
-        <article class="card">
-          <header class="card__header">
-            <h3>Informations</h3>
-          </header>
-
-          <div class="card__body">
-            <div class="client-summary">
-              <span class="client-summary__avatar">{{ initials }}</span>
-
-              <div>
-                <h2>{{ client.name }}</h2>
-                <p>{{ typeLabel }}</p>
-              </div>
-            </div>
-
-            <div class="information-grid">
-              @if (client.contactName) {
-                <span>Contact</span>
-                <strong>{{ client.contactName }}</strong>
-              }
-
-              <span>Email</span>
-              <strong>{{ client.email || '—' }}</strong>
-
-              <span>Téléphone</span>
-              <strong>{{ client.phone || '—' }}</strong>
-
-              <span>Adresse</span>
-              <strong>{{ address }}</strong>
-
-              @if (client.type === 'business') {
-                <span>SIRET</span>
-                <strong>{{ formatSiret(client.siret) }}</strong>
-
-                <span>N° TVA</span>
-                <strong>{{ client.vatNumber }}</strong>
-              }
-            </div>
-          </div>
-        </article>
-      </aside>
+      <article class="w-panel">
+        <div class="w-panel-heading"><h2>Derniers documents</h2></div>
+        <div class="w-toggle" role="group" aria-label="Documents du client">
+          <button type="button" [attr.aria-pressed]="activeTab === 'quotes'" (click)="activeTab = 'quotes'">Devis</button>
+          <button type="button" [attr.aria-pressed]="activeTab === 'invoices'" (click)="activeTab = 'invoices'">Factures</button>
+        </div>
+        @if (activeTab === 'quotes' ? quotesLoading : invoicesLoading) {
+          <p class="w-empty" role="status">Chargement des documents…</p>
+        } @else if (activeTab === 'quotes' ? quotesError : invoicesError) {
+          <p class="w-feedback w-feedback--error" role="alert">Impossible de charger ces documents.</p>
+        } @else {
+          @for (document of documents; track document.id) {
+            <a class="w-doc-row" [routerLink]="document.type === 'quote' ? '/devis' : '/factures'"
+               [queryParams]="document.type === 'quote' ? { devis: document.id } : { facture: document.id }">
+              <span><strong>{{ document.reference }}</strong><small>{{ document.date }}</small></span>
+              <span class="w-record-value"><strong>{{ document.amount }}</strong><br>
+                <span class="w-pill" [class.w-alert]="document.status === 'late'" [class.w-confirmed]="document.status === 'accepted' || document.status === 'paid'">
+                  {{ statusLabel(document) }}
+                </span>
+              </span>
+            </a>
+          } @empty {
+            <p class="w-empty">Aucun document de ce type pour ce client.</p>
+          }
+        }
+      </article>
     </div>
   }
 </section>

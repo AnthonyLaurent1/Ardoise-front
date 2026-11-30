@@ -1,0 +1,39 @@
+#ardoise-atelier .w-route { animation: w-ardoise-enter var(--w-motion) ease-out both; }
+#ardoise-atelier .w-feedback--error {
+  background: var(--w-warn-bg);
+  color: var(--w-warn);
+  overflow-wrap: anywhere;
+}
+#ardoise-atelier .w-filter { margin: 2px 0 7px; color: var(--w-muted); }
+#ardoise-atelier .w-filter summary, #ardoise-atelier .w-collapsible summary { cursor: pointer; }
+#ardoise-atelier .w-filter-selects { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin: 6px 0; }
+#ardoise-atelier .w-buttons--start { justify-content: flex-start; }
+#ardoise-atelier .w-line-tools { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top: 4px; }
+#ardoise-atelier .w-line-remove { padding-inline: 8px; min-height: 35px; }
+#ardoise-atelier .w-line-remove:disabled { cursor: not-allowed; }
+#ardoise-atelier .w-totals > p { margin-top: 8px; }
+#ardoise-atelier .w-overview-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; }
+#ardoise-atelier .w-overview-kpis .w-panel { display:grid; gap:2px; }
+#ardoise-atelier .w-overview-kpis strong { font-size:18px; }
+#ardoise-atelier .w-collapsible { margin-top: 10px; }
+#ardoise-atelier .w-collapsible > summary { color:var(--w-muted); }
+#ardoise-atelier .w-upload img { width:31px; height:31px; object-fit:contain; }
+#ardoise-atelier .w-upload input { flex: 1 0 100%; }
+#ardoise-atelier .w-paper { color-scheme:light; overflow-wrap:anywhere; }
+#ardoise-atelier .w-paper-line > span:first-child { min-width:0; }
+#ardoise-atelier .w-paper-line strong { white-space:nowrap; }
+#ardoise-atelier .w-paper-footer { font-size:12px; border-top:1px solid var(--w-stroke); padding-top:7px; }
+#ardoise-atelier .w-paper .company-logo { display:block; width:auto; height:auto; max-width:110px; max-height:48px; margin-bottom:5px; }
+#ardoise-atelier .w-sheet-identity { overflow-wrap:anywhere; }
+#ardoise-atelier .w-source-summary { margin-top:10px; }
+#ardoise-atelier .w-invoice-choices { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#ardoise-atelier .w-auth-error { margin-top:0; }
+#ardoise-atelier .w-client-list > .w-filter { margin-bottom: 8px; }
+@media (pointer:coarse) {
+  #ardoise-atelier .w-line-remove { min-height:44px; }
+}
+@container ardoise-atelier-screen (max-width: 610px) {
+  #ardoise-atelier .w-overview-kpis { grid-template-columns:minmax(0,1fr); }
+  #ardoise-atelier .w-invoice-choices { grid-template-columns:minmax(0,1fr); }
+  #ardoise-atelier .w-paper .company-logo { max-width:85px; }
+}

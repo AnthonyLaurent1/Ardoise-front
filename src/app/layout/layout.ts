@@ -1,34 +1,28 @@
-import { Component, HostListener } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { Icon } from '../shared/icon/icon';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/auth/auth.service';
 import { Sidebar } from '../shared/sidebar/sidebar';
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, Sidebar],
+  imports: [Icon, RouterOutlet, RouterLink, Sidebar],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })
 export class Layout {
-  menuOpen = false;
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
-  toggleMenu(): void {
-    this.menuOpen = !this.menuOpen;
+  get companyName(): string {
+    return this.auth.currentSession?.company.name ?? 'Mon entreprise';
   }
 
-  closeMenu(): void {
-    this.menuOpen = false;
-  }
-
-  closeAfterNavigation(event: MouseEvent): void {
-    const target = event.target as HTMLElement;
-
-    if (target.closest('a') || target.closest('.logout-button')) {
-      this.closeMenu();
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  closeMenuWithEscape(): void {
-    this.closeMenu();
+  get sectionName(): string {
+    const segment = this.router.url.split(/[/?]/)[1];
+    if (segment === 'clients') return 'Clients';
+    if (segment === 'parametres') return 'Entreprise';
+    if (segment === 'dashboard') return 'Aujourd’hui';
+    return 'Documents';
   }
 }

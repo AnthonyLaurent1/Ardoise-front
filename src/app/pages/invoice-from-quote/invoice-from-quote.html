@@ -1,199 +1,68 @@
-<section class="page-content">
+<section class="w-route" aria-label="Facturer un devis">
+  <a class="w-quiet w-back" routerLink="/factures/nouvelle" fragment="accepted-quotes"><app-icon name="back" />Choisir un devis</a>
+  <header class="w-page-heading"><div><h1>Facturer un devis</h1></div></header>
   @if (loading) {
-    <p class="empty-state">Chargement du devis…</p>
-  } @else if (errorMessage) {
-    <div class="empty-state">
-      <h2>Impossible de transformer ce devis</h2>
-      <p>{{ errorMessage }}</p>
-      <a class="btn btn--ghost" routerLink="/factures">
-        Retour aux factures
-      </a>
-    </div>
-  } @else if (quote) {
-    <header class="page-header transformation-header">
-      <div>
-        <h1>Transformer en facture</h1>
-        <p>Depuis le devis accepté</p>
-      </div>
-
-      <a class="btn btn--ghost" [routerLink]="['/clients', quote.client.id]">
-        ← Retour au devis
-      </a>
-    </header>
-
-    <div class="auto-note">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <circle cx="12" cy="12" r="9"></circle>
-        <path d="M12 8v5M12 16h.01"></path>
-      </svg>
-
-      <p>
-        Ce devis a été <strong>accepté par le client</strong>. Le client, les
-        lignes, quantités, prix, TVA et conditions ont été repris
-        automatiquement — il ne reste plus qu’à confirmer.
-      </p>
-    </div>
-
-    <form [formGroup]="invoiceForm" (ngSubmit)="save('sent')">
-      <div class="transformation-grid">
-        <section class="card quote-summary">
-          <header class="card__header">
-            <h3>Récapitulatif du devis</h3>
-
-            <span class="linked-chip">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 15l6-6M9 9h6v6"></path>
-              </svg>
-              {{ quote.reference }}
-            </span>
-          </header>
-
-          <div class="card__body">
-            <div class="quote-client">
-              <span class="client-avatar">
-                {{ clientInitials(quote.client.name) }}
-              </span>
-
-              <div>
-                <h2>{{ quote.client.name }}</h2>
-
-                <p>
-                  {{ quote.client.address }}
-                  @if (quote.client.postalCode || quote.client.city) {
-                    , {{ quote.client.postalCode }} {{ quote.client.city }}
-                  }
-                  @if (quote.client.email) {
-                    · {{ quote.client.email }}
-                  }
-                </p>
-              </div>
-
-              <span class="stamp stamp--accepted accepted-stamp">
-                @if (quote.acceptedAt) {
-                  Accepté le {{ formatDate(quote.acceptedAt) }}
-                } @else {
-                  Accepté
-                }
-            </span>
-            </div>
-
-            <div class="table-wrapper">
-              <table class="invoice-lines">
-                <thead>
-                <tr>
-                  <th>Désignation</th>
-                  <th class="align-right">Qté</th>
-                  <th class="align-right">Prix unit.</th>
-                  <th class="align-right">TVA</th>
-                  <th class="align-right">Total HT</th>
-                </tr>
-                </thead>
-
-                <tbody>
-                  @for (line of quote.lines; track $index) {
-                    <tr>
-                      <td>{{ line.description }}</td>
-                      <td class="amount">{{ line.quantity }}</td>
-                      <td class="amount">
-                        {{ formatAmount(line.unitPrice) }}
-                      </td>
-                      <td class="amount">{{ line.vatRate }} %</td>
-                      <td class="amount">
-                        {{ formatAmount(line.quantity * line.unitPrice) }}
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-
-            <div class="quote-totals">
-              <div>
-                <span>Total HT</span>
-                <span>{{ formatAmount(quote.totalHt) }}</span>
-              </div>
-
-              <div>
-                <span>TVA</span>
-                <span>{{ formatAmount(quote.totalTax) }}</span>
-              </div>
-
-              <div class="quote-totals__grand">
-                <span>Total TTC</span>
-                <strong>{{ formatAmount(quote.totalTtc) }}</strong>
-              </div>
-            </div>
+    <p class="w-empty" role="status">Chargement du devis…</p>
+  } @else if (quote; as source) {
+    <ol class="w-steps" aria-label="Étapes de création">
+  @for (label of ['Destinataire', 'Prestations', 'Vérification']; track label; let index = $index) {
+    <li [attr.aria-current]="step === index ? 'step' : null"><span>{{ index + 1 }}</span>{{ label }}</li>
+  }
+</ol>
+    <form class="w-editor" [formGroup]="invoiceForm" (ngSubmit)="step < 2 ? nextStep() : save('sent')">
+      <section class="w-panel w-edit-panel">
+        @if (errorMessage) { <p class="w-feedback w-feedback--error w-auth-error" role="alert">{{ errorMessage }}</p> }
+        <div [hidden]="step !== 0">
+          <h2>Destinataire</h2>
+          <div class="w-fields">
+            <label class="w-wide">Devis accepté<input [value]="source.reference + ' · ' + source.client.name" readonly /></label>
+            <label>Date d’émission<input type="date" formControlName="issuedAt" /></label>
+            <label>Échéance<input type="date" formControlName="dueAt" /></label>
           </div>
-        </section>
-
-        <aside>
-          <section class="card invoice-details">
-            <header class="card__header">
-              <h3>Nouvelle facture</h3>
-            </header>
-
-            <div class="card__body">
-              <div class="form-field">
-                <label for="reference">Numéro de facture</label>
-                <input
-                  id="reference"
-                  type="text"
-                  value="Attribué à l’enregistrement"
-                  disabled
-                />
-              </div>
-
-              <div class="form-field">
-                <label for="issuedAt">Date d’émission</label>
-                <input
-                  id="issuedAt"
-                  type="date"
-                  formControlName="issuedAt"
-                />
-              </div>
-
-              <div class="form-field">
-                <label for="dueAt">Date d’échéance</label>
-                <input
-                  id="dueAt"
-                  type="date"
-                  formControlName="dueAt"
-                />
-              </div>
-
-              <div class="form-field form-field--last">
-                <label for="paymentTerms">Conditions de paiement</label>
-                <textarea
-                  id="paymentTerms"
-                  rows="4"
-                  formControlName="paymentTerms"
-                ></textarea>
-              </div>
+        </div>
+        <div [hidden]="step !== 1">
+          <h2>Prestations</h2>
+          @for (line of source.lines; track $index) {
+            <div class="w-line">
+              <label>Désignation<input [value]="line.description" readonly /></label>
+              <label>Qté<input type="number" [value]="line.quantity" readonly /></label>
+              <label>Prix HT (€)<input type="number" [value]="line.unitPrice" readonly /></label>
+              <label>TVA (%)<input type="number" [value]="line.vatRate" readonly /></label>
             </div>
-          </section>
-
-          <section class="card invoice-submit">
-            <div class="card__body">
-              <button
-                type="submit"
-                class="btn btn--primary full-width"
-                [disabled]="saving"
-              >
-                {{ saving ? 'Création…' : 'Créer la facture →' }}
-              </button>
-
-              <button
-                type="button"
-                class="btn btn--ghost full-width"
-                [disabled]="saving"
-                (click)="save('draft')"
-              >
-                Enregistrer comme brouillon
-              </button>
-            </div>
-          </section>
-        </aside>
-      </div>
+          }
+          <p class="w-muted" data-import-note>Les lignes viennent du devis accepté.</p>
+        </div>
+        <div [hidden]="step !== 2">
+          <h2>Vérification</h2>
+          <dl class="w-definition">
+            <dt>Client</dt><dd>{{ source.client.name }}</dd>
+            <dt>Prestations</dt><dd>{{ source.lines.length }} {{ source.lines.length === 1 ? 'ligne' : 'lignes' }}</dd>
+            <dt>Total TTC</dt><dd>{{ formatAmount(source.totalTtc) }}</dd>
+          </dl>
+          <app-invoice-mentions [form]="invoiceForm.controls.mentions"
+            [client]="client" [vatOnDebits]="vatOnDebits" />
+          <div class="w-fields"><label class="w-wide">Conditions de paiement<textarea rows="2" formControlName="paymentTerms"></textarea></label></div>
+        </div>
+        <div class="w-actions">
+          @if (step > 0) { <button class="w-button w-secondary" type="button" (click)="previousStep()">Précédent</button> }
+          @if (step < 2) {
+            <button class="w-button w-primary" type="submit">Continuer<app-icon name="arrow" /></button>
+          } @else {
+            <button class="w-button w-secondary" type="button" [disabled]="saving" (click)="save('draft')">Enregistrer le brouillon</button>
+            <button class="w-button w-primary" type="submit" [disabled]="saving">{{ saving ? 'Création…' : 'Créer la facture' }}</button>
+          }
+        </div>
+      </section>
+      <aside class="w-panel w-totals" aria-label="Récapitulatif des montants">
+  <h2>Récapitulatif</h2>
+  <dl class="w-definition">
+    <dt>Total HT</dt><dd>{{ formatAmount(source.totalHt) }}</dd>
+    <dt>TVA</dt><dd>{{ formatAmount(source.totalTax) }}</dd>
+    <dt>Total TTC</dt><dd><strong>{{ formatAmount(source.totalTtc) }}</strong></dd>
+  </dl>
+</aside>
     </form>
+  } @else {
+    <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p>
   }
 </section>

@@ -1,6 +1,10 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { InvoiceService } from '../../core/invoices/invoice.service';
+import { QuoteService } from '../../core/quotes/quote.service';
 import {
   DashboardActivity,
   DashboardData,
@@ -22,15 +26,28 @@ type Activity = {
   meta: string;
 };
 
+type Task = {
+  label: string;
+  client: string;
+  reference: string;
+  amount: string;
+  tone: 'late' | 'accepted' | 'draft';
+  route: '/factures' | '/devis';
+  query: { facture: number } | { devis: number };
+  detail: string;
+};
+
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly dashboardService = inject(DashboardService);
+  private readonly invoices = inject(InvoiceService);
+  private readonly quotes = inject(QuoteService);
 
   loading = true;
   errorMessage = '';
@@ -41,9 +58,53 @@ export class Dashboard implements OnInit {
 
   selectedMonth = '';
   refreshing = false;
+  tasks: Task[] = [];
+  tasksLoading = true;
+  tasksUnavailable = false;
+
+  readonly todayLabel = new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris',
+  }).format(new Date());
 
   ngOnInit(): void {
     this.loadDashboard();
+    this.loadTasks();
+  }
+
+  private loadTasks(): void {
+    forkJoin({ invoices: this.invoices.list(), quotes: this.quotes.list() }).subscribe({
+      next: ({ invoices, quotes }) => {
+        const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+        const overdue = invoices
+          .filter((invoice) => invoice.status === 'late' ||
+            (invoice.status === 'sent' && invoice.dueAt.slice(0, 10) < today))
+          .sort((first, second) => first.dueAt.localeCompare(second.dueAt))[0];
+        const accepted = quotes.find((quote) => quote.status === 'accepted');
+        const draft = quotes.find((quote) => quote.status === 'draft');
+
+        if (overdue) {
+          const days = Math.max(0, Math.round((Date.parse(today) - Date.parse(overdue.dueAt.slice(0, 10))) / 86_400_000));
+          this.tasks.push({
+            label: 'Facture en retard', client: overdue.clientName, reference: overdue.reference,
+            amount: overdue.totalTtc, tone: 'late', route: '/factures', query: { facture: overdue.id },
+            detail: days > 0 ? 'Depuis ' + days + (days === 1 ? ' jour' : ' jours') : 'En retard',
+          });
+        }
+        if (accepted) this.tasks.push({
+          label: 'Devis à facturer', client: accepted.clientName, reference: accepted.reference,
+          amount: accepted.totalTtc, tone: 'accepted', route: '/devis', query: { devis: accepted.id }, detail: 'Accepté',
+        });
+        if (draft) this.tasks.push({
+          label: 'Devis à terminer', client: draft.clientName, reference: draft.reference,
+          amount: draft.totalTtc, tone: 'draft', route: '/devis', query: { devis: draft.id }, detail: 'Brouillon',
+        });
+        this.tasksLoading = false;
+      },
+      error: () => {
+        this.tasksLoading = false;
+        this.tasksUnavailable = true;
+      },
+    });
   }
 
   loadDashboard(month?: string): void {

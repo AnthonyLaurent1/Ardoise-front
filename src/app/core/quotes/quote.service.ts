@@ -1,41 +1,76 @@
-import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environment';
-import {CreateQuotePayload, Quote, QuoteDetail, QuoteLinePayload} from './quote.model';
+import { Injectable } from '@angular/core';
+import { defer, Observable } from 'rxjs';
+import {CreateQuotePayload, Quote, QuoteDetail} from './quote.model';
+import { supabase } from '../supabase.client';
 
 @Injectable({
   providedIn: 'root',
 })
 export class QuoteService {
-  private readonly http = inject(HttpClient);
 
-  list(): Observable<Quote[]> {
-    return this.http.get<Quote[]>(`${environment.apiUrl}/quotes`);
-  }
+list(clientId?: number): Observable<Quote[]> {
+  return defer(async () => {
+    const { data, error } = await supabase.rpc('list_quotes', {
+      p_client_id: clientId ?? null,
+    });
+
+    if (error) throw { error: { message: error.message } };
+    return data as Quote[];
+  });
+}
 
   create(payload: CreateQuotePayload): Observable<Quote> {
-    return this.http.post<Quote>(`${environment.apiUrl}/quotes`, payload);
-  }
+  return defer(async () => {
+    const { data, error } = await supabase.rpc('create_quote', {
+      p_client_id: payload.clientId,
+      p_payment_terms: payload.paymentTerms,
+      p_validity_days: payload.validityDays,
+      p_lines: payload.lines,
+    });
 
-  get(id: number): Observable<QuoteDetail> {
-    return this.http.get<QuoteDetail>(`${environment.apiUrl}/quotes/${id}`);
-  }
+    if (error) throw { error: { message: error.message } };
+    return data as Quote;
+  });
+}
 
-  update(
-    id: number,
-    payload: {
-      clientId: number;
-      paymentTerms: string;
-      validityDays: number;
-      lines: QuoteLinePayload[];
-    },
-  ): Observable<QuoteDetail> {
-    return this.http.patch<QuoteDetail>(
-      `${environment.apiUrl}/quotes/${id}`,
-      payload,
-    );
-  }
+get(id: number): Observable<QuoteDetail> {
+  return defer(async () => {
+    const { data, error } = await supabase.rpc('get_quote', {
+      p_quote_id: id,
+    });
 
+    if (error) throw { error: { message: error.message } };
+    if (!data) throw { error: { message: 'Devis introuvable.' } };
+
+    return data as QuoteDetail;
+  });
+}
+
+  update(id: number, payload: CreateQuotePayload): Observable<QuoteDetail> {
+  return defer(async () => {
+    const { data, error } = await supabase.rpc('update_quote', {
+      p_quote_id: id,
+      p_client_id: payload.clientId,
+      p_payment_terms: payload.paymentTerms,
+      p_validity_days: payload.validityDays,
+      p_lines: payload.lines,
+    });
+
+    if (error) throw { error: { message: error.message } };
+    return data as QuoteDetail;
+  });
+}
+
+setStatus(id: number, status: 'sent' | 'accepted'): Observable<Quote['status']> {
+  return defer(async () => {
+    const { data, error } = await supabase.rpc('set_quote_status', {
+      p_quote_id: id,
+      p_status: status,
+    });
+
+    if (error) throw new Error(error.message);
+    return data as Quote['status'];
+  });
+}
 
 }

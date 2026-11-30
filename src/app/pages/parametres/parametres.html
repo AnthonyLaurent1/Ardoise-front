@@ -1,160 +1,64 @@
-<section class="page-content">
+<section class="w-route" aria-label="Paramètres de l’entreprise">
   <form [formGroup]="settingsForm" (ngSubmit)="save()">
-    <header class="page-header">
-      <div>
-        <h1>Paramètres</h1>
-        <p>Informations affichées sur vos devis et factures.</p>
-      </div>
-
-      <button class="btn btn--primary" type="submit" [disabled]="saving">
-        {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
-      </button>
+    <header class="w-page-heading">
+      <div><h1>Entreprise</h1><p>Les informations qui figurent sur tes documents.</p></div>
+      <button class="w-button w-primary" type="submit" [disabled]="loading || saving">{{ saving ? 'Enregistrement…' : 'Enregistrer' }}</button>
     </header>
-
-    @if (successMessage) {
-      <p class="feedback feedback--success">{{ successMessage }}</p>
-    }
-
-    @if (errorMessage) {
-      <p class="feedback feedback--error">{{ errorMessage }}</p>
-    }
+    @if (successMessage) { <p class="w-feedback" role="status">{{ successMessage }}</p> }
+    @if (errorMessage) { <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p> }
 
     @if (loading) {
-      <p class="loading">Chargement des paramètres…</p>
+      <p class="w-empty" role="status">Chargement des paramètres…</p>
     } @else {
-      <div class="settings-grid">
-        <article class="card">
-          <div class="card__header">
-            <h3>Entreprise</h3>
-          </div>
-
-          <div class="card__body">
-            <div class="logo-row">
-              <label class="logo-upload">
-                <span>Logo<br />+ Ajouter</span>
-                <input
-                  type="file"
-                  accept=".png,.svg,image/png,image/svg+xml"
-                  (change)="onLogoSelected($event)"
-                />
-              </label>
-
-              <p class="logo-help">
-                @if (logoFileName) {
-                  Fichier sélectionné : <strong>{{ logoFileName }}</strong>
-                } @else {
-                  PNG ou SVG, fond transparent conseillé.
-                }
-              </p>
-            </div>
-
-            <div class="form-field">
-              <label for="name">Nom de l’entreprise</label>
-              <input id="name" type="text" formControlName="name" />
-            </div>
-
-            <div class="form-field">
-              <label for="siret">SIRET</label>
-              <input id="siret" type="text" formControlName="siret" />
-            </div>
-
-            <div class="form-field">
-              <label for="address">Adresse</label>
-              <input id="address" type="text" formControlName="address" />
-            </div>
-
-            <div class="fields-two">
-              <div class="form-field">
-                <label for="postalCode">Code postal</label>
-                <input
-                  id="postalCode"
-                  type="text"
-                  formControlName="postalCode"
-                />
-              </div>
-
-              <div class="form-field">
-                <label for="city">Ville</label>
-                <input id="city" type="text" formControlName="city" />
-              </div>
-            </div>
-
-            <div class="form-field form-field--last">
-              <label for="website">Site internet</label>
-              <input id="website" type="url" formControlName="website" />
-            </div>
+      <div class="w-settings">
+        <article class="w-panel">
+          <div class="w-panel-heading"><h2>Identité et logo</h2></div>
+          <label class="w-upload">
+            @if (logoUrl) { <img [src]="logoUrl" alt="" /> }
+            @else { <span class="w-symbol"><app-icon name="image" /></span> }
+            <span>Logo de l’entreprise</span>
+            <input type="file" accept="image/png" aria-describedby="logo-help" [disabled]="logoUploading" (change)="onLogoSelected($event)" />
+          </label>
+          <small id="logo-help">{{ logoUploading ? 'Téléversement…' : 'PNG, 2 Mo maximum.' }}</small>
+          @if (logoMessage) { <p class="w-feedback" role="status">{{ logoMessage }}</p> }
+          @if (logoError) { <p class="w-feedback w-feedback--error" role="alert">{{ logoError }}</p> }
+          <div class="w-fields">
+            <label class="w-wide">Nom de l’entreprise<input id="name" autocomplete="organization" formControlName="name" /></label>
+            <label>SIRET<input id="siret" inputmode="numeric" formControlName="siret" /></label>
+            <label>TVA<input id="vatNumber" formControlName="vatNumber" /></label>
           </div>
         </article>
 
-        <div class="settings-column">
-          <article class="card">
-            <div class="card__header">
-              <h3>Contact &amp; TVA</h3>
-            </div>
+        <article class="w-panel">
+          <div class="w-panel-heading"><h2>Coordonnées</h2></div>
+          <div class="w-fields">
+            <label class="w-wide">Adresse<input id="address" autocomplete="street-address" formControlName="address" /></label>
+            <label>Code postal<input id="postalCode" autocomplete="postal-code" formControlName="postalCode" /></label>
+            <label>Ville<input id="city" autocomplete="address-level2" formControlName="city" /></label>
+            <label class="w-wide">Email professionnel<input id="contactEmail" type="email" autocomplete="email" formControlName="contactEmail" /></label>
+            <label>Téléphone<input id="phone" type="tel" autocomplete="tel" formControlName="phone" /></label>
+            <label>Site internet<input id="website" type="url" autocomplete="url" formControlName="website" /></label>
+          </div>
+        </article>
 
-            <div class="card__body">
-              <div class="form-field">
-                <label for="contactEmail">Email professionnel</label>
-                <input
-                  id="contactEmail"
-                  type="email"
-                  formControlName="contactEmail"
-                />
-              </div>
+        <article class="w-panel">
+          <div class="w-panel-heading"><h2>Conditions de paiement</h2></div>
+          <div class="w-fields"><label class="w-wide">Texte par défaut<textarea id="defaultPaymentTerms" rows="2" formControlName="defaultPaymentTerms"></textarea></label></div>
+          <p>
+            <label>
+              <input type="checkbox" formControlName="vatOnDebits" />
+              Option pour le paiement de la taxe d’après les débits
+            </label>
+          </p>
+        </article>
 
-              <div class="form-field">
-                <label for="phone">Téléphone</label>
-                <input id="phone" type="tel" formControlName="phone" />
-              </div>
-
-              <div class="form-field form-field--last">
-                <label for="vatNumber">Numéro de TVA intracommunautaire</label>
-                <input id="vatNumber" type="text" formControlName="vatNumber" />
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card__header">
-              <h3>Conditions de paiement par défaut</h3>
-            </div>
-
-            <div class="card__body">
-              <div class="form-field form-field--last">
-                <label for="defaultPaymentTerms">
-                  Ce texte sera ajouté aux nouveaux devis.
-                </label>
-                <textarea
-                  id="defaultPaymentTerms"
-                  rows="4"
-                  formControlName="defaultPaymentTerms"
-                ></textarea>
-              </div>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card__header">
-              <h3>Sécurité</h3>
-            </div>
-
-            <div class="card__body">
-              <div class="form-field form-field--last">
-                <label for="accountEmail">Adresse email de connexion</label>
-                <input
-                  id="accountEmail"
-                  type="email"
-                  [value]="accountEmail"
-                  readonly
-                />
-                <p class="security-help">
-                  La modification de l’email et du mot de passe sera ajoutée
-                  dans une prochaine étape.
-                </p>
-              </div>
-            </div>
-          </article>
-        </div>
+        <article class="w-panel w-sheet-identity">
+          <div class="w-panel-heading"><h2>Compte</h2></div>
+          <p class="w-muted">{{ accountEmail }}</p>
+          <div class="w-actions">
+            <button class="w-button w-secondary" type="button" [disabled]="loggingOut" (click)="logout()">{{ loggingOut ? 'Déconnexion…' : 'Se déconnecter' }}</button>
+          </div>
+        </article>
       </div>
     }
   </form>

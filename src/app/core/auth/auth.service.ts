@@ -1,25 +1,29 @@
-import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import {finalize, Observable, of} from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { Injectable } from '@angular/core';
+import {defer, Observable} from 'rxjs';
 import {
   AuthSession,
-  LoginResponse,
   MeResponse,
   RegisterPayload,
-  RegisterResponse,
 } from './auth.models';
-import {environment} from '../../../environment';
+import { supabase } from '../supabase.client';
+
 export type SessionState =
   | 'authenticated'
   | 'unauthenticated'
   | 'unavailable';
 
+export const companyFields = `
+  id, name, siret, address, city, website, phone,
+  postalCode:postal_code,
+  contactEmail:contact_email,
+  vatNumber:vat_number,
+  defaultPaymentTerms:default_payment_terms,
+  vatOnDebits:vat_on_debits
+`;
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly http = inject(HttpClient);
   private readonly tokenKey = 'ardoise_token';
 
   private session: AuthSession | null = null;
@@ -37,57 +41,130 @@ export class AuthService {
   }
 
   register(payload: RegisterPayload): Observable<void> {
-    return this.http
-      .post<{ message: string }>(`${environment.apiUrl}/auth/register`, payload)
-      .pipe(map(() => void 0));
-  }
+  return defer(async () => {
+    const firstName = payload.firstName.trim();
+    const lastName = payload.lastName.trim();
+    const companyName = payload.companyName.trim();
 
-  login(email: string, password: string): Observable<AuthSession> {
-    return this.http
-      .post<LoginResponse>(`${environment.apiUrl}/auth/login`, {
-        email,
-        password,
-      })
-      .pipe(
-        tap(({ token }) => localStorage.setItem(this.tokenKey, token)),
-        map(() => void 0),
-        map(() => ({
-          token: this.token!,
-          user: {} as AuthSession['user'],
-          company: {} as AuthSession['company'],
-        })),
-      );
-  }
-
-  me(): Observable<MeResponse> {
-    return this.http.get<MeResponse>(`${environment.apiUrl}/me`);
-  }
-
-  restoreSession(): Observable<SessionState> {
-    if (!this.token) {
-      return of('unauthenticated');
+    if (!firstName || !lastName || !companyName) {
+      throw {
+        error: { message: 'Le prénom, le nom et le nom de l’entreprise sont obligatoires.' },
+      };
     }
 
-    return this.me().pipe(
-      tap(({ user, company }) => {
-        this.session = {
-          token: this.token!,
-          user,
-          company,
-        };
-      }),
-      map(() => 'authenticated' as const),
-      catchError((error) => {
-        if (error.status === 401 || error.status === 403) {
-          this.clearSession();
-          return of('unauthenticated' as const);
-        }
+    const { error } = await supabase.auth.signUp({
+      email: payload.email.trim(),
+      password: payload.password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/connexion`,
+        data: {
+          ardoise_signup: true,
+          first_name: firstName,
+          last_name: lastName,
+          company_name: companyName,
+          siret: payload.siret,
+          address: payload.address,
+          postal_code: payload.postalCode,
+          city: payload.city,
+          website: payload.website,
+          contact_email: payload.contactEmail,
+          phone: payload.phone,
+          vat_number: payload.vatNumber,
+          default_payment_terms: payload.defaultPaymentTerms,
+        },
+      },
+    });
 
-        return of('unavailable' as const);
-      }),
-    );
-  }
+    if (error) throw { error: { message: error.message } };
+  });
+}
 
+  login(email: string, password: string): Observable<AuthSession> {
+  return defer(async () => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw { error: { message: error.message } };
+
+    localStorage.removeItem(this.tokenKey);
+
+    const session = await this.loadSupabaseSession();
+    if (!session) {
+      throw { error: { message: 'Aucun profil Ardoise associé à ce compte.' } };
+    }
+    return session;
+  });
+}
+
+restoreSession(): Observable<SessionState> {
+  return defer(async (): Promise<SessionState> => {
+    try {
+      this.session ??= await this.loadSupabaseSession();
+      return this.session ? 'authenticated' : 'unauthenticated';
+    } catch {
+      return 'unavailable';
+    }
+  });
+}
+
+logout(): Observable<void> {
+  return defer(async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } finally {
+      this.clearSession();
+    }
+  });
+}
+
+private async loadSupabaseSession(): Promise<AuthSession | null> {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!session) return null;
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('id, company_id, first_name, last_name')
+    .eq('auth_user_id', session.user.id)
+    .maybeSingle();
+
+  if (profileError) throw profileError;
+  if (!profile) return null;
+
+  const { data: company, error: companyError } = await supabase
+    .from('company')
+    .select(companyFields)
+    .eq('id', profile.company_id)
+    .single();
+
+  if (companyError) throw companyError;
+
+  this.session = {
+    token: session.access_token,
+    user: {
+      id: profile.id,
+      email: session.user.email ?? '',
+      firstName: profile.first_name ?? '',
+      lastName: profile.last_name ?? '',
+      roles: ['ROLE_USER'],
+    },
+    company,
+  };
+
+  return this.session;
+}
+
+me(): Observable<MeResponse> {
+  return defer(async () => {
+    const session = await this.loadSupabaseSession();
+
+    if (!session) {
+      throw { error: { message: 'Reconnecte-toi pour charger les paramètres.' } };
+    }
+
+    return { user: session.user, company: session.company };
+  });
+}
+  
   completeLogin(): Observable<SessionState> {
     return this.restoreSession();
   }
@@ -101,12 +178,6 @@ export class AuthService {
       ...this.session,
       company,
     };
-  }
-
-  logout(): Observable<void> {
-    return this.http
-      .post<void>(`${environment.apiUrl}/auth/logout`, {})
-      .pipe(finalize(() => this.clearSession()));
   }
 
   private persistSession(session: AuthSession): void {

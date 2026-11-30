@@ -1,16 +1,20 @@
+import { Icon } from '../../shared/icon/icon';
 import { Component, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { operationLabels } from '../../core/invoices/invoice-mentions';
 import { Invoice, InvoiceStatus } from '../../core/invoices/invoice.model';
 import { InvoiceService } from '../../core/invoices/invoice.service';
 
 @Component({
   selector: 'app-factures',
-  imports: [RouterLink],
+  imports: [Icon, RouterLink],
   templateUrl: './factures.html',
   styleUrl: './factures.scss',
 })
 export class Factures implements OnInit {
   private readonly invoiceService = inject(InvoiceService);
+  private readonly route = inject(ActivatedRoute);
+  readonly operationLabels = operationLabels;
 
   invoices: Invoice[] = [];
   loading = true;
@@ -19,11 +23,25 @@ export class Factures implements OnInit {
   search = '';
   selectedStatus: InvoiceStatus | 'all' = 'all';
   selectedClient = 'all';
+  selectedId: number | null = null;
+  detailOpen = false;
+
+  get selectedInvoice(): Invoice | undefined {
+    const invoices = this.filteredInvoices;
+    return invoices.find((invoice) => invoice.id === this.selectedId) ?? invoices[0];
+  }
+
+  openInvoice(id: number): void {
+    this.selectedId = id;
+    this.detailOpen = true;
+  }
 
   ngOnInit(): void {
     this.invoiceService.list().subscribe({
       next: (invoices) => {
         this.invoices = invoices;
+        const incomingId = Number(this.route.snapshot.queryParamMap.get('facture'));
+        if (invoices.some((invoice) => invoice.id === incomingId)) this.openInvoice(incomingId);
         this.loading = false;
       },
       error: () => {

@@ -1,164 +1,70 @@
-@if (loading) {
-  <div class="empty-state">Chargement du devis…</div>
-} @else if (errorMessage) {
-  <div class="empty-state">
-    <h1>Une erreur est survenue</h1>
-    <p>{{ errorMessage }}</p>
-    <a class="btn btn--ghost" routerLink="/devis">Retour aux devis</a>
-  </div>
-} @else if (preview; as document) {
-  <section class="page-content">
-    <header class="page-header">
-      <div>
-        <h1>Prévisualisation</h1>
-        <p>
-          {{ document.reference || 'Nouveau devis' }} · avant envoi
-        </p>
-      </div>
-
-      <div class="page-header__actions">
-        @if (quoteId) {
-          <a
-            class="btn btn--ghost"
-            [routerLink]="['/devis', quoteId, 'modifier']"
-          >
-            ← Modifier
-          </a>
-        } @else {
-          <a class="btn btn--ghost" routerLink="/devis/nouveau">
-            ← Modifier
-          </a>
-        }
-
-        <button type="button" class="btn btn--primary">
-          Envoyer au client →
+<section class="w-route" aria-label="Aperçu du document">
+  <a class="w-quiet w-back" routerLink="/devis"><app-icon name="back" />Document</a>
+  @if (loading) {
+    <p class="w-empty" role="status">Chargement du devis…</p>
+  } @else if (errorMessage) {
+    <p class="w-feedback w-feedback--error" role="alert">{{ errorMessage }}</p>
+  } @else if (preview; as document) {
+    <header class="w-page-heading">
+      <div><h1>Aperçu du PDF</h1><p>{{ document.reference || 'Nouveau devis' }} · {{ statusLabel }}</p></div>
+      <div class="w-preview-actions">
+        <button class="w-button w-secondary" type="button" [disabled]="downloadingPdf || logoLoading" (click)="exportPdf('download')">
+          <app-icon name="download" />{{ downloadingPdf ? 'Génération…' : 'Télécharger le PDF' }}
         </button>
+        @if (quoteId && document.status === 'draft' && document.client.email) {
+          <button class="w-button w-primary" type="button" [disabled]="downloadingPdf || logoLoading || emailSent" (click)="exportPdf('email')">
+            <app-icon name="mail" />Envoyer le PDF à {{ document.client.email }}
+          </button>
+        }
       </div>
     </header>
 
-    <article #quoteDocument class="doc-page">
-      <div class="doc-stamp-corner">
-        <span class="stamp">Brouillon</span>
-      </div>
-
-      <header class="doc-head">
-        <div class="co-block">
-          <div class="logo-ph">{{ companyInitials }}</div>
-
-          <div class="co-name">
-            {{ document.company?.name || 'Votre entreprise' }}
-          </div>
-
-          <div class="co-info">
-            @if (document.company?.address) {
-              {{ document.company?.address }}<br />
-            }
-
-            @if (document.company?.postalCode || document.company?.city) {
-              {{ document.company?.postalCode }}
-              {{ document.company?.city }}<br />
-            }
-          </div>
-        </div>
-
-        <div class="doc-meta">
-          <div class="doc-title">Devis</div>
-          <div class="doc-num">
-            {{ document.reference || 'BROUILLON' }}
-          </div>
-          <div class="doc-date">
-            Émis le {{ formatDate(issuedAt) }}
-            · valable {{ document.validityDays || 30 }} jours
-          </div>
-        </div>
-      </header>
-
-      <section class="doc-client">
-        <div class="lbl">Adressé à</div>
-        <div class="n">{{ document.client.name }}</div>
-
-        @if (document.client.address) {
-          {{ document.client.address }}<br />
-        }
-
-        @if (document.client.postalCode || document.client.city) {
-          {{ document.client.postalCode }}
-          {{ document.client.city }}<br />
-        }
-
-        @if (document.client.email) {
-          {{ document.client.email }}
-        }
-      </section>
-
-      <table class="doc-tbl">
-        <thead>
-        <tr>
-          <th>Désignation</th>
-          <th class="num">Qté</th>
-          <th class="num">Prix unit.</th>
-          <th class="num">TVA</th>
-          <th class="num">Total HT</th>
-        </tr>
-        </thead>
-
-        <tbody>
-          @for (line of document.lines; track $index) {
-            <tr>
-              <td>{{ line.description }}</td>
-              <td class="num">{{ line.quantity }}</td>
-              <td class="num">{{ line.unitPrice | number: '1.2-2' }} €</td>
-              <td class="num">{{ line.vatRate }} %</td>
-              <td class="num">
-                {{ line.quantity * line.unitPrice | number: '1.2-2' }} €
-              </td>
-            </tr>
+    <article #quoteDocument class="w-paper doc-page">
+      <div class="w-paper-header">
+        <div>
+          @if (logoUrl) { <img class="company-logo" [src]="logoUrl" alt="Logo de l’entreprise" /> }
+          <strong>{{ document.company?.name || 'Votre entreprise' }}</strong>
+          @if (document.company?.address || document.company?.city || document.company?.postalCode) {
+            <p>{{ document.company?.address }} @if (document.company?.address && document.company?.city) { · } {{ document.company?.postalCode }} {{ document.company?.city }}</p>
           }
-        </tbody>
-      </table>
-
-      <section class="doc-totals">
-        <div class="trow">
-          <span>Total HT</span>
-          <span>{{ totalHt | number: '1.2-2' }} €</span>
         </div>
-
-        <div class="trow">
-          <span>TVA</span>
-          <span>{{ totalTax | number: '1.2-2' }} €</span>
-        </div>
-
-        <div class="trow grand">
-          <span>Total TTC</span>
-          <span>{{ totalTtc | number: '1.2-2' }} €</span>
-        </div>
-      </section>
-
-      <footer class="doc-cond">
-        @if (document.paymentTerms) {
-          Conditions de paiement — {{ document.paymentTerms }}
-        } @else {
-          Conditions de paiement à définir.
+        <div><h2>Devis</h2><small>{{ document.reference || 'Brouillon' }}</small><br><small>{{ formatDate(issuedAt) }}</small></div>
+      </div>
+      <p>
+        <strong>{{ document.client.name }}</strong>
+        @if (document.client.address || document.client.city || document.client.postalCode) {
+          <br>{{ document.client.address }} @if (document.client.address && document.client.city) { · } {{ document.client.postalCode }} {{ document.client.city }}
         }
-
-        Ce devis est valable {{ document.validityDays || 30 }} jours à compter
-        de sa date d’émission.
+        @if (document.client.email) { <br>{{ document.client.email }} }
+      </p>
+      @for (line of document.lines; track $index) {
+        <div class="w-paper-line">
+          <span>{{ line.description }} <small>× {{ line.quantity }} · {{ line.unitPrice | number: '1.2-2' }} € HT · TVA {{ line.vatRate }} %</small></span>
+          <strong>{{ line.quantity * line.unitPrice | number: '1.2-2' }} €</strong>
+        </div>
+      }
+      <dl class="w-definition">
+        <dt>Total HT</dt><dd>{{ totalHt | number: '1.2-2' }} €</dd>
+        <dt>TVA</dt><dd>{{ totalTax | number: '1.2-2' }} €</dd>
+        <dt><strong>Total TTC</strong></dt><dd><strong>{{ totalTtc | number: '1.2-2' }} €</strong></dd>
+      </dl>
+      <footer class="w-paper-footer">
+        @if (document.paymentTerms) { <p>{{ document.paymentTerms }}</p> }
+        <p>Devis valable {{ document.validityDays || 30 }} jours à compter de sa date d’émission.</p>
       </footer>
     </article>
 
-    <div class="doc-actions">
-      <button
-        type="button"
-        class="btn btn--ghost"
-        [disabled]="downloadingPdf"
-        (click)="downloadPdf()"
-      >
-        {{ downloadingPdf ? 'Génération…' : 'Télécharger le PDF' }}
-      </button>
-
-      <button type="button" class="btn btn--primary">
-        Envoyer par email
-      </button>
+    @if (emailMessage) { <p class="w-feedback" role="status">{{ emailMessage }}</p> }
+    @if (pdfError) { <p class="w-feedback w-feedback--error" role="alert">{{ pdfError }}</p> }
+    <div class="w-actions">
+      @if (quoteId && document.status === 'draft') {
+        <a class="w-button w-secondary" [routerLink]="['/devis', quoteId, 'modifier']">Modifier</a>
+        @if (!document.client.email) { <span class="w-muted">Renseigne l’email du client pour lui envoyer le PDF.</span> }
+      } @else if (!quoteId) {
+        <a class="w-button w-secondary" routerLink="/devis/nouveau">Modifier le brouillon</a>
+      } @else if (document.status === 'accepted') {
+        <a class="w-button w-primary" [routerLink]="['/factures/nouvelle/depuis-devis', quoteId]">Créer la facture</a>
+      }
     </div>
-  </section>
-}
+  }
+</section>
